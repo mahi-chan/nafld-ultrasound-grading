@@ -1,0 +1,24 @@
+\chapter{Experiments and Results}\label{ch:results}
+% Every number in this chapter comes from results/*/metrics.json (never typed by hand).
+
+\section{Experimental Setup}
+\TBD{hardware (Kaggle/Colab GPU), training time per fold, software versions; final dataset sizes per split.}
+
+\section{Backbone Selection by Cross-Validation}
+\TBD{Table: ResNet-50, DenseNet-121, EfficientNet-B0, EfficientNet-B3 — 5-fold patient-level CV accuracy and quadratic $\kappa$ (mean $\pm$ SD); the chosen backbone and why.}
+
+\section{Performance on the External Test Cohort}
+\TBD{Table: patient-level accuracy and $\kappa$ with 95\% bootstrap CI; image-level for reference.}
+
+\TBD{Figure: $4\times4$ confusion matrix (patient level).}
+
+\TBD{Table: per-class sensitivity, specificity, precision, F1.}
+
+\section{Comparison with the AutoML Baseline}
+\TBD{Table: binary (Normal vs.\ steatosis) accuracy, sensitivity, specificity, PPV, NPV, AUC vs.\ Tahmasebi et al.\ (83.4\%, 72.2\%, 94.6\%), with the note that the reference standards differ.}
+
+\section{Explainability with Grad-CAM}
+\TBD{Figure: Grad-CAM for correctly classified examples of each grade, and for typical errors; radiologist's assessment of whether the highlighted regions are liver parenchyma.}
+
+\section{Error Analysis}
+\TBD{Which grades are confused (expected: Normal/Mild, Moderate/Severe); effect of images with calipers (marks column).}

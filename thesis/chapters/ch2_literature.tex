@@ -1,0 +1,81 @@
+\chapter{Literature Review}\label{ch:lit}
+
+This chapter first reviews how hepatic steatosis is diagnosed and graded, with a focus on B-mode ultrasound, because the grading scheme defines the task our model has to learn. It then reviews machine learning methods for liver ultrasound, from hand-crafted texture features to deep transfer learning, describes the AutoML baseline in detail, and closes with the research gap this thesis addresses.
+
+\section{NAFLD and Its Diagnosis}
+NAFLD covers a spectrum from simple steatosis, defined histologically as fat in at least 5\% of hepatocytes, to steatohepatitis with inflammation and fibrosis \cite{easl2016}. Its recent renaming to MASLD changes the clinical definition (it now requires a cardiometabolic risk factor) but not the imaging appearance of a fatty liver \cite{rinella2023}.
+
+Three reference methods are used to measure liver fat. \emph{Liver biopsy} grades steatosis from the proportion of fat-laden hepatocytes, but it is invasive and samples only a tiny part of the liver. \emph{MRI-PDFF} gives a quantitative, whole-liver measurement that correlates closely with histology \cite{tang2013}, and was the reference standard of the baseline study \cite{tahmasebi2023}, but it is expensive and rarely available in routine practice in Bangladesh. \emph{B-mode ultrasound} is the first-line test recommended by clinical guidelines \cite{easl2016}; it is cheap and widely available, but qualitative.
+
+\section{Ultrasound Grading of Hepatic Steatosis}\label{sec:usgrading}
+On B-mode ultrasound, fat makes the liver parenchyma brighter than the renal cortex and attenuates the beam, so deeper structures fade. Radiologists combine these signs into a semi-quantitative four-point scale \cite{saadeh2002,ferraioli2019}, summarised in Table~\ref{tab:usgrade}. This radiologist grade is the ground truth used in this thesis.
+
+\begin{table}[h]
+\centering
+\caption{Conventional B-mode ultrasound grading of hepatic steatosis \cite{saadeh2002,ferraioli2019}.}\label{tab:usgrade}
+\small
+\begin{tabular}{@{}clp{9.5cm}@{}}
+\toprule
+Grade & Class & Sonographic appearance \\
+\midrule
+0 & Normal & Normal liver echogenicity, similar to or slightly above the renal cortex; vessel walls and diaphragm clearly seen \\
+1 & Mild & Diffuse mild increase in echogenicity; diaphragm and intrahepatic vessel walls still clearly seen \\
+2 & Moderate & Moderate increase in echogenicity; slightly impaired visualisation of intrahepatic vessels and diaphragm \\
+3 & Severe & Marked increase in echogenicity; poor or no visualisation of the vessel walls, the diaphragm and the posterior right lobe \\
+\bottomrule
+\end{tabular}
+\end{table}
+% \TBD: confirm with the grading radiologist that these are the criteria they used; cite their own scheme if different.
+
+The reliability of this scale is the main limitation of ultrasound. A meta-analysis of 49 studies against histology found that ultrasound detects moderate-to-severe steatosis accurately and reliably \cite{hernaez2011}, but its sensitivity for mild steatosis is poor \cite{ferraioli2019}. Strauss et al.\ asked three experienced radiologists to grade 168 examinations and found only moderate agreement on the presence of fatty liver ($\kappa=0.43$ between observers, $0.54$ within an observer) and lower agreement on severity \cite{strauss2007}. Any model trained on radiologist grades inherits this uncertainty, which is why this thesis evaluates with quadratic-weighted kappa, a measure that penalises a Mild/Normal confusion less than a Severe/Normal one, alongside accuracy.
+
+Quantitative ultrasound techniques, such as the controlled attenuation parameter and backscatter or attenuation imaging, estimate fat from the raw radio-frequency signal and correlate better with MRI-PDFF \cite{ferraioli2019}, but they need dedicated hardware or software that most hospital scanners in Bangladesh do not have. A method that works on the standard B-mode image is therefore of practical value.
+
+\section{Classical Machine Learning on Liver Ultrasound}
+Early computer-aided diagnosis systems extracted hand-crafted texture features from manually selected regions of interest and passed them to a conventional classifier. Kalyan et al.\ compared intensity-histogram, grey-level co-occurrence, run-length and invariant-moment features with a two-layer neural network to separate normal livers from abnormal ones (fatty liver, cirrhosis, hepatomegaly) on 60 images plus 40 independent test images, reporting up to 95.0\% test accuracy with run-length features \cite{kalyan2014}. Kuppili et al.\ characterised liver tissue for fatty-liver risk stratification with an extreme learning machine, which outperformed a support vector machine \cite{kuppili2017}. These pipelines depend on the choice of region and features, and they were evaluated on small cohorts, often without separating images of the same patient between training and test sets.
+
+\section{Deep Learning for Liver Ultrasound}
+CNNs learn the features directly from the image. Because medical datasets are small, most studies start from a network pretrained on ImageNet \cite{deng2009} and fine-tune it (transfer learning) \cite{litjens2017}.
+
+\paragraph{Steatosis detection.} Byra et al.\ extracted features with an ImageNet-pretrained Inception-ResNet-v2 from B-mode images of 55 severely obese patients (10 frames each) with biopsy-proven steatosis, classified them with a support vector machine under leave-one-patient-out cross-validation, and reached an AUC of 0.977, above the hepatorenal index (0.959) and a grey-level co-occurrence method (0.893) \cite{byra2018}. Their dataset is public and has become a common benchmark. Constantinescu et al.\ fine-tuned Inception-v3 and VGG-16 to classify normal versus steatotic livers and reported test accuracy above 90\% \cite{constantinescu2021}. Biswas et al.\ proposed a deep tissue characterisation framework (Symtosis) for fatty-liver risk stratification that outperformed support vector machine and extreme learning machine baselines \cite{biswas2018}.
+
+\paragraph{Severity grading.} Fewer studies grade severity. Cao et al.\ compared envelope-signal, grey-scale and deep learning indices for grading NAFLD into healthy, mild, moderate and severe, and found the deep learning index performed best across grades (AUC 0.958) \cite{cao2020}. Rhyou and Yoo built a cascade that first locates the liver and kidney on a parasagittal view and then grades steatosis with a transfer-learned Inception-v3 \cite{rhyou2021}. A 2022 systematic review of 49 studies concluded that AI improves the ultrasound diagnosis of NAFLD, but noted that most studies were small, single-centre and binary \cite{alshagathrh2022}.
+
+\paragraph{Other liver tasks.} Hassan et al.\ used a stacked sparse autoencoder to classify focal liver lesions (cyst, hemangioma, hepatocellular carcinoma, normal) on 110 images with 97.2\% accuracy under 10-fold cross-validation \cite{hassan2017}, and Meng et al.\ classified liver fibrosis with transfer learning \cite{meng2017}. These are different tasks, but they show that transfer learning works on liver ultrasound with small datasets.
+
+\section{Baseline: AutoML on Standardized B-mode Images}
+The closest work, and our primary baseline, is Tahmasebi et al.\ \cite{tahmasebi2023}. They scanned 120 patients with suspected NAFLD and 10 healthy volunteers using a standardized protocol of ten views of the right and left hepatic lobes, and used same-day MRI-PDFF ($>6.4\%$) as the reference standard. A code-free Google AutoML Vision model was trained on 1,119 images from 106 participants and tested on an external set of 24 participants (244 images). It reached 83.4\% accuracy, 72.2\% sensitivity and 94.6\% specificity, and returned no prediction for 17 images.
+
+The study shows that a no-code tool can approach radiologist performance, but it has four limitations that motivate this thesis: (1) the output is binary, (2) the cohort is small and from a single centre, (3) the AutoML training process and model are proprietary and cannot be inspected or retrained elsewhere, and (4) no explanation of the predictions is given. Because our reference standard is the radiologist's ultrasound grade and theirs is MRI-PDFF, the comparison in Chapter~\ref{ch:results} is indirect; it compares two systems on the same binary question, not on the same data.
+
+\section{Transfer Learning and Explainability}
+Residual networks \cite{he2016}, densely connected networks \cite{huang2017} and compound-scaled EfficientNets \cite{tan2019} are the standard ImageNet-pretrained backbones for medical image classification. Raghu et al.\ showed that much of the benefit of ImageNet pretraining on medical images comes from faster convergence and well-scaled initial weights rather than from reuse of specific natural-image features, and that smaller networks can perform as well as large ones \cite{raghu2019}, which supports trying compact backbones on a modest dataset. Data augmentation further reduces overfitting when data are scarce \cite{shorten2019}.
+
+Gradient-weighted class activation mapping (Grad-CAM) \cite{selvaraju2017} weights the feature maps of the last convolutional layer by the gradient of the predicted class score, producing a heatmap of the image regions that most influenced the prediction. It needs no change to the network and is widely used to check whether a medical imaging model attends to the anatomy or to artifacts such as text overlays and calipers.
+
+\section{Summary and Research Gap}
+Table~\ref{tab:related} summarises the studies reviewed. Most ultrasound models for fatty liver give a binary answer, are trained on small single-centre cohorts and give no explanation; the baseline is in addition closed-source. Only a few grade severity, and we found none developed on patients scanned in Bangladesh. This thesis addresses that gap with an open, explainable, four-class grading pipeline evaluated at patient level on a held-out cohort of locally collected images.
+
+\begin{table}[h]
+\centering
+\caption{Summary of related work.}\label{tab:related}
+\scriptsize
+\begin{tabular}{@{}p{2.1cm}p{2.7cm}p{2.0cm}p{2.9cm}p{3.2cm}@{}}
+\toprule
+Study & Task & Reference & Method & Reported result \\
+\midrule
+Tahmasebi 2023 \cite{tahmasebi2023} & NAFLD vs.\ non-NAFLD & MRI-PDFF & AutoML Vision & Acc.\ 83.4\%, sens.\ 72.2\%, spec.\ 94.6\% (external) \\
+Byra 2018 \cite{byra2018} & Steatosis $>$5\%, binary & Biopsy & Inception-ResNet-v2 + SVM & AUC 0.977 (LOPO CV) \\
+Constantinescu 2021 \cite{constantinescu2021} & Normal vs.\ steatosis & -- & Inception-v3, VGG-16 & Acc.\ $>$90\% \\
+Cao 2020 \cite{cao2020} & 4-class NAFLD grading & Clinical/US score & Deep learning index & AUC 0.958 \\
+Rhyou 2021 \cite{rhyou2021} & Steatosis grading & -- & Cascaded Inception-v3 & -- \\
+Biswas 2018 \cite{biswas2018} & Fatty-liver risk & -- & Deep tissue characterisation & Beat SVM, ELM \\
+Kuppili 2017 \cite{kuppili2017} & Fatty-liver risk & -- & Extreme learning machine & Beat SVM \\
+Kalyan 2014 \cite{kalyan2014} & Normal vs.\ abnormal liver & -- & Texture features + ANN & Acc.\ 92.5--95.0\% \\
+Hassan 2017 \cite{hassan2017} & Focal liver lesions & -- & Stacked sparse autoencoder & Acc.\ 97.2\% (10-fold CV) \\
+\midrule
+This thesis & 4-class steatosis grading & Radiologist US grade & Transfer-learning CNN + Grad-CAM & \TBD{from metrics.json} \\
+\bottomrule
+\end{tabular}
+\end{table}
+% \TBD: fill the "--" cells from the PDFs (reference standard for Constantinescu/Biswas/Kuppili/Kalyan/Hassan, Rhyou's accuracy).

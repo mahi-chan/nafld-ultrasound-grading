@@ -1,0 +1,16 @@
+\chapter{Discussion and Limitations}\label{ch:discussion}
+
+\section{Answers to the Research Questions}
+\TBD{One paragraph per research question in Section 1.5, citing the numbers from Chapter~\ref{ch:results}.}
+
+\section{Comparison with Previous Work}
+\TBD{Place the result against Table~\ref{tab:related}; stress that the baseline used MRI-PDFF and a different population.}
+
+\section{Limitations}
+\begin{itemize}
+  \item The reference standard is a single radiologist's visual ultrasound grade, which has only moderate inter-observer agreement \cite{strauss2007}; the model can at best reproduce that reader, including their errors. No biopsy or MRI-PDFF was available.
+  \item Data come from \TBD{one / two} centre(s) and one scanner type, so performance on other scanners is unknown.
+  \item Patients were identified by grouping images by scan time, not by a patient identifier.
+  \item \TBD{The dataset is small, and some grades (likely Severe) have few patients, which widens the confidence intervals.}
+  \item Grad-CAM heatmaps are coarse and show where the model looked, not why.
+\end{itemize}

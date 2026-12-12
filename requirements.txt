@@ -1,0 +1,12 @@
+torch
+torchvision
+timm
+pytorch-grad-cam
+scikit-learn
+pandas
+numpy
+pillow
+matplotlib
+pyyaml
+open_clip_torch
+transformers

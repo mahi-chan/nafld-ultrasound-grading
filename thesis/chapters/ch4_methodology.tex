@@ -1,0 +1,43 @@
+\chapter{Methodology}\label{ch:method}
+
+\section{Overview}
+The pipeline has four stages (Figure~\ref{fig:pipeline}): (1) pre-processing and augmentation, (2) a transfer-learning CNN for four-class grading, (3) patient-level evaluation against the AutoML baseline, and (4) Grad-CAM explanation. It is implemented in Python with PyTorch \cite{paszke2019} and the \texttt{timm} model library \cite{wightman2019}; every hyper-parameter below is read from a configuration file so each reported run can be reproduced.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{2.5cm}\TBD{pipeline figure: ultrasound images $\rightarrow$ de-identification and cropping $\rightarrow$ augmentation $\rightarrow$ pretrained CNN $\rightarrow$ 4-class softmax $\rightarrow$ patient-level averaging $\rightarrow$ grade + Grad-CAM}\vspace{2.5cm}}}
+\caption{Overview of the proposed grading framework.}\label{fig:pipeline}
+\end{figure}
+
+\section{Labels and Data Splits}\label{sec:splits}
+Each image inherits the radiologist's ultrasound grade of its examination (Table~\ref{tab:usgrade}): Normal (0), Mild (1), Moderate (2) and Severe (3). The task is therefore to reproduce the radiologist's grade from the image.
+
+All splits are made \emph{by patient}, never by image, because the several views of one patient are highly similar and an image-level split would leak information between training and test data. About 20\% of patients, stratified by class, form an external test cohort that is never used for training, model selection or hyper-parameter tuning. The remaining development cohort is divided into five stratified, patient-grouped folds for cross-validation.
+
+\section{Pre-processing and Augmentation}
+Images are de-identified and cropped to the imaging cone, resized to $224\times224$ pixels, replicated to three channels and normalized with ImageNet \cite{deng2009} mean and standard deviation, which matches the pretrained backbones. Training images are augmented with random horizontal flips, rotations up to $10^\circ$, random resized crops (scale $0.85$--$1.0$) and brightness/contrast jitter (factor $0.2$). These transformations imitate variation in probe position, gain and patient anatomy \cite{shorten2019}; horizontal flips are plausible because the liver is imaged from several directions. Validation and test images are only resized and normalized.
+
+\section{Model Architecture and Training}
+Candidate backbones are ResNet-50 \cite{he2016}, DenseNet-121 \cite{huang2017} and EfficientNet-B0/B3 \cite{tan2019}, all initialized from ImageNet weights. The classifier is the library's standard head (global average pooling, dropout $0.3$, linear layer) with four outputs.
+
+Training has two phases. In the first, the backbone is frozen and only the head is trained for 5 epochs at a learning rate of $10^{-3}$. In the second, the last 40 parameter tensors of the network are unfrozen and fine-tuned for 20 epochs at $10^{-4}$. We use AdamW \cite{loshchilov2019} (weight decay $10^{-4}$) and a cross-entropy loss weighted by inverse class frequency in the training fold to counter class imbalance. The number of epochs is fixed, so no validation data is used to pick checkpoints and the cross-validation estimate is not selection-biased. Backbones and hyper-parameters are compared by cross-validation on the development cohort only; the chosen configuration is then retrained on the whole development cohort and evaluated once on the external cohort.
+
+\section{Evaluation}
+Per-image softmax probabilities are averaged across all views of a patient to give a patient-level prediction, and the patient-level results are the primary ones. We report accuracy, per-class sensitivity, specificity, positive and negative predictive value and F1, the $4\times4$ confusion matrix, and quadratic-weighted Cohen's $\kappa$ \cite{cohen1968}, which respects the ordering of the grades.
+
+For class $c$, with $TP$, $FP$, $TN$ and $FN$ counted one-vs-rest,
+\begin{align}
+\text{Sensitivity} &= \frac{TP}{TP+FN}, \qquad \text{Specificity} = \frac{TN}{TN+FP}, \\
+\text{Precision} &= \frac{TP}{TP+FP}, \qquad F_1 = \frac{2\cdot\text{Precision}\cdot\text{Sensitivity}}{\text{Precision}+\text{Sensitivity}},
+\end{align}
+and accuracy is the fraction of patients whose predicted grade equals the radiologist's grade. Quadratic-weighted kappa compares the observed confusion matrix $O$ with the matrix $E$ expected by chance from the marginal totals, weighting each disagreement by the squared grade distance:
+\begin{equation}
+\kappa_w = 1 - \frac{\sum_{i,j} w_{ij} O_{ij}}{\sum_{i,j} w_{ij} E_{ij}}, \qquad w_{ij} = \frac{(i-j)^2}{(K-1)^2},
+\end{equation}
+with $K=4$ grades. A value of 1 means perfect agreement and 0 means chance-level agreement. Ninety-five percent confidence intervals for accuracy and $\kappa$ come from a patient-level bootstrap with 1,000 resamples \cite{efron1993}. For comparison with the binary baseline \cite{tahmasebi2023}, predictions are collapsed to Normal versus Mild/Moderate/Severe, so that any grade of steatosis counts as NAFLD, as in the baseline. Because the baseline's reference was MRI-PDFF ($>6.4\%$) and ours is the radiologist's grade, this comparison is indirect. Binary accuracy, sensitivity, specificity, predictive values and AUC are reported.
+
+\section{Explainability}
+Grad-CAM \cite{selvaraju2017} is computed on the last convolutional block of the final model for example images from each class in the external cohort, with the predicted class as the target. The heatmaps are reviewed with the collaborating radiologist to check that the model attends to liver parenchyma and not to scanner overlays or background structures.
+
+\section{Implementation}
+Code is in \texttt{src/} (\texttt{dataset.py}, \texttt{models.py}, \texttt{train.py}, \texttt{evaluate.py}, \texttt{gradcam.py}) with experiment settings in \texttt{configs/}. Models are trained on cloud GPUs (Kaggle/Colab). Each run writes \texttt{metrics.json}, a confusion-matrix figure and the list of patients in each split to \texttt{results/}, and all tables in Chapter~5 are generated from these files.

@@ -1,0 +1,65 @@
+\chapter{Dataset}\label{ch:data}
+% Dataset counts here describe the data, not results; recompute them from data/new/metadata.csv
+% after the final sorting and grading, and replace every \TBD.
+
+No public liver ultrasound dataset combines four-class severity grades with several views per patient from a South Asian population, so a new dataset was collected for this thesis. This chapter describes where and how the images were obtained, how patient information was removed, how liver images were selected, how they were graded, and how the patients were divided into development and external test cohorts.
+
+\section{Data Sources}
+Images were collected retrospectively from routine abdominal ultrasound examinations at \TBD{full hospital name, e.g. Gazi Medical College Hospital}, Khulna, performed between \TBD{first date} and \TBD{last date} 2026 on a Samsung \TBD{scanner model} with a \TBD{convex probe, frequency range}. Images were exported from the scanner as $1280\times960$ screenshots. A second, smaller set of examinations from \TBD{Khulna Medical College Hospital / clinic name} was obtained on \TBD{scanner} \TBD{and used as / pooled with: decide}.
+
+\section{Ethical Considerations}
+Permission to use the images was granted by \TBD{authority} of \TBD{hospital} (\TBD{reference number, date}); the permission letter is reproduced in Appendix~\TBD{X}. \TBD{Describe the consent procedure actually used: written informed consent with the questionnaire in forms/, or waiver for retrospective de-identified images.} All images were de-identified before they left the hospital computer, and only de-identified images were used for model development. No image or metadata that could identify a patient is included in this report.
+
+\section{Image Selection and De-identification}\label{sec:prep}
+An abdominal examination contains views of many organs (kidneys, gallbladder, spleen, pancreas, bladder), so liver images first had to be selected. Of the \TBD{2,465} exported Gazi images, each was scored with BiomedCLIP \cite{zhang2023biomedclip}, a vision-language model pretrained on biomedical image-text pairs, against short text descriptions of each abdominal organ (zero-shot classification). Images with a liver probability of at least 0.8 were accepted as liver (409 images), those at or below 0.2 were rejected (1,463), and the remaining 593 uncertain images were sorted by hand with a small labelling tool. \TBD{final count after the manual pass.} Liver images of poor quality were excluded.
+
+Each selected screenshot was then processed automatically (Figure~\ref{fig:prep}):
+\begin{enumerate}
+  \item The scan date and time were read from the header with template matching, then the header and the side text panel, which contain the patient name and ID, were blanked out.
+  \item The image was converted to grey scale, which also removes the scanner's colour map.
+  \item Dual-view screens were split into their two panels, and only panels that BiomedCLIP scored as liver were kept.
+  \item Each panel was cropped to the bounding box of the ultrasound sector, and near-black frames were discarded.
+  \item Images containing coloured measurement calipers or annotations were flagged (\texttt{marks} column) so that their effect could be checked; \TBD{state whether they were kept or excluded}.
+\end{enumerate}
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}\TBD{figure: raw screenshot (identifiers blurred) $\rightarrow$ de-identified $\rightarrow$ cropped sector}\vspace{2cm}}}
+\caption{Image preparation: de-identification, grey-scale conversion and sector cropping.}\label{fig:prep}
+\end{figure}
+
+The exported files carry no patient identifier after de-identification, so images were grouped into examinations by scan time: consecutive liver images less than 10 minutes apart were assigned to the same examination, and each examination was treated as one patient. \TBD{State how this grouping was checked against the scan register, and whether any patient had more than one examination.}
+
+\section{Ground-Truth Grading}
+Each examination was graded by \TBD{a radiologist with N years of experience} into one of four classes using the criteria in Table~\ref{tab:usgrade}: Normal (grade 0), Mild (1), Moderate (2) and Severe (3). \TBD{State whether grading came from the original clinical report or from a re-reading of the images for this study, and whether the radiologist was blinded to anything.} All images of an examination inherit its grade. \TBD{If a second radiologist graded a subset: n examinations, inter-observer quadratic-weighted kappa.}
+
+\section{Dataset Statistics}
+Table~\ref{tab:datastats} summarises the dataset. \TBD{The current prepared Gazi set has 346 images from 123 examinations, before the manual sorting pass and grading.}
+
+\begin{table}[h]
+\centering
+\caption{Number of patients (images) per grade and cohort.}\label{tab:datastats}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Grade & Development & External test & Total \\
+\midrule
+Normal   & \TBD{} & \TBD{} & \TBD{} \\
+Mild     & \TBD{} & \TBD{} & \TBD{} \\
+Moderate & \TBD{} & \TBD{} & \TBD{} \\
+Severe   & \TBD{} & \TBD{} & \TBD{} \\
+\midrule
+Total    & \TBD{} & \TBD{} & \TBD{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\TBD{Patient characteristics if available: age (mean $\pm$ SD), sex ratio, BMI.}
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}\TBD{figure: one example image per grade (Normal, Mild, Moderate, Severe)}\vspace{2cm}}}
+\caption{Example de-identified liver ultrasound images for each steatosis grade.}\label{fig:examples}
+\end{figure}
+
+\section{Data Splits}
+All splits are made by patient, never by image, because images from the same examination are highly similar and an image-level split would leak information from training into testing. About 20\% of patients, stratified by grade, were set aside as the external test cohort before any model was trained; this cohort was used exactly once, to evaluate the final model. The remaining development cohort was divided into five stratified, patient-grouped folds for cross-validation (Section~\ref{sec:splits}). The patient IDs in each split are saved with every run so that the split can be reproduced.

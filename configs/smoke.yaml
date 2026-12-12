@@ -1,0 +1,17 @@
+name: smoke
+csv: data/synthetic/metadata.csv
+img_root: data/synthetic
+model: resnet18
+pretrained: false
+size: 112
+batch_size: 16
+epochs_head: 1
+epochs_ft: 2
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 10
+drop: 0.3
+folds: 2
+external_frac: 0.2
+seed: 0
+gradcam_n: 1

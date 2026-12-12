@@ -1,0 +1,45 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}\onehalfspacing
+\usepackage{graphicx,booktabs,array,amsmath,amssymb,xcolor,caption,subcaption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[nottoc]{tocbibind}
+\usepackage{titlesec}
+\usepackage{microtype}
+\setlength{\emergencystretch}{1.5em} % lets lines with long unbreakable terms (Inception-ResNet-v2) stretch instead of overflowing
+\usepackage[hidelinks]{hyperref}
+
+% "Chapter I" headings, as in the discipline's previous reports; sections stay 1.1, 1.2.
+\titleformat{\chapter}[display]{\normalfont\bfseries\centering}{\LARGE\chaptertitlename\ \Roman{chapter}}{8pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+
+% Visible marker for anything still missing; search for \TBD before submission.
+\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
+
+\newcommand{\thesistitle}{A Deep Learning Framework for Multi-Class Severity Grading of Nonalcoholic Fatty Liver Disease from Ultrasound Images with Explainability}
+\newcommand{\thesisdate}{23 December, 2026}
+
+\begin{document}
+\pagenumbering{roman}
+\input{chapters/frontmatter}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\input{chapters/abbreviations}
+
+\cleardoublepage
+\pagenumbering{arabic}
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_literature}
+\input{chapters/ch3_dataset}
+\input{chapters/ch4_methodology}
+\input{chapters/ch5_results}
+\input{chapters/ch6_discussion}
+\input{chapters/ch7_conclusion}
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}

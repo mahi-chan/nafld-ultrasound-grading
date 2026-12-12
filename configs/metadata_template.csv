@@ -1,0 +1,2 @@
+patient_id,view,image_file,us_grade,radiologist,us_date,scanner,age,sex,bmi
+P001,1,img/P001_v1.png,0,R1,2026-01-10,LOGIQ E10,45,F,27.1

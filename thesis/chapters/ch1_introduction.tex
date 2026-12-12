@@ -1,0 +1,43 @@
+\chapter{Introduction}\label{ch:intro}
+
+\section{Background}
+Nonalcoholic fatty liver disease (NAFLD) is the accumulation of fat in the liver in people who drink little or no alcohol. It is now the most common chronic liver disease in the world: a meta-analysis of studies up to 2015 estimated that about one quarter of adults are affected \cite{younossi2016}, and more recent systematic reviews put the global prevalence at roughly 30--32\% and rising \cite{riazi2022,younossi2023}. Bangladesh shares this burden. A door-to-door survey of three rural villages found NAFLD in 18.5\% of adults, about a quarter of whom were not obese \cite{rahman2020}. In 2023 an international consensus renamed the condition metabolic dysfunction-associated steatotic liver disease (MASLD) and tied its definition to cardiometabolic risk factors \cite{rinella2023}. This thesis keeps the term NAFLD because the baseline study and most of the imaging literature it builds on use it; the imaging task, grading hepatic steatosis, is the same under either name.
+
+Fat accumulation itself is usually silent, but a share of patients progress to nonalcoholic steatohepatitis (NASH), fibrosis, cirrhosis and hepatocellular carcinoma \cite{easl2016}. Early detection and an estimate of how much fat is present therefore matter for deciding who needs lifestyle intervention, closer monitoring or referral. Liver biopsy is the histological reference standard, but it is invasive, subject to sampling error and unsuitable for screening or repeated follow-up. Magnetic resonance imaging proton density fat fraction (MRI-PDFF) measures liver fat noninvasively and accurately \cite{tang2013}, but its cost and limited availability rule it out for routine use in most hospitals in Bangladesh.
+
+Conventional B-mode ultrasound is inexpensive, portable, radiation-free and available in nearly every hospital, and guidelines recommend it as the first-line imaging test for suspected NAFLD \cite{easl2016}. Fat increases the echogenicity (brightness) of the liver parenchyma and attenuates the ultrasound beam, so a radiologist can grade steatosis visually as normal, mild, moderate or severe \cite{ferraioli2019}. Ultrasound detects moderate and severe steatosis reliably \cite{hernaez2011}, but the grade is a subjective judgment: agreement between radiologists on severity is only moderate \cite{strauss2007}, and mild steatosis is easily missed \cite{ferraioli2019}.
+
+Deep learning offers a way to make this judgment more consistent. Convolutional neural networks (CNNs) pretrained on natural images and fine-tuned on medical images have shown strong results in many imaging tasks \cite{litjens2017}, including detection of steatosis on liver ultrasound \cite{byra2018,constantinescu2021,alshagathrh2022}. Tahmasebi et al.\ recently showed that a code-free automated machine learning (AutoML) model trained on standardized ultrasound views could separate NAFLD from non-NAFLD subjects with 83.4\% accuracy on an external test set \cite{tahmasebi2023}.
+
+\section{Problem Statement}
+Existing ultrasound-based AI systems for fatty liver, including the AutoML baseline \cite{tahmasebi2023}, mostly give a binary answer (fatty or not fatty). A binary label does not tell a clinician how severe the steatosis is, which is what drives follow-up decisions. The AutoML model is also proprietary: its architecture and training cannot be inspected, it gives no explanation for its predictions, and it cannot easily be retrained for a different scanner or population. Finally, most published models were developed on data from Western or East Asian centres, and none, to our knowledge, on patients scanned in Bangladesh.
+
+\section{Motivation}
+A severity grade (Normal, Mild, Moderate, Severe) maps directly onto existing clinical pathways, whereas a binary label leaves the most important question open. A grading model that reproduces an experienced radiologist's assessment could support less experienced sonographers, reduce variation between readers and act as a second opinion in busy outpatient clinics. An open, code-based pipeline can be inspected, retrained on new data and extended, and explanation methods such as gradient-weighted class activation mapping (Grad-CAM) \cite{selvaraju2017} let clinicians check whether the model looks at the liver parenchyma or at irrelevant parts of the image, which is essential for trust. Building such a model on locally collected images also tests whether the approach transfers to the scanners and patient population of a hospital in Bangladesh.
+
+\section{Objectives}
+\begin{itemize}
+  \item To build a de-identified dataset of B-mode liver ultrasound images from patients in Khulna, Bangladesh, graded by a radiologist into four steatosis classes (Normal, Mild, Moderate, Severe).
+  \item To develop an open, reproducible transfer-learning CNN pipeline for four-class steatosis grading, with all data splits made at patient level and a held-out external test cohort.
+  \item To evaluate the model with accuracy, per-class sensitivity, specificity and F1, and quadratic-weighted Cohen's kappa, and to compare its binary performance (Normal vs.\ any steatosis) with the AutoML baseline \cite{tahmasebi2023}.
+  \item To explain the model's predictions with Grad-CAM and check with a radiologist that it attends to the liver parenchyma.
+\end{itemize}
+
+\section{Research Questions}
+\begin{enumerate}
+  \item Can a code-based CNN with transfer learning reproduce a radiologist's four-class ultrasound steatosis grade on a held-out cohort of patients?
+  \item When its four-class output is collapsed to Normal vs.\ steatosis, how does the model compare with the binary AutoML baseline?
+  \item How well does the model separate each severity grade, in particular Mild from Normal, the distinction radiologists also find hardest?
+  \item Which image regions drive the predictions, and do they correspond to liver parenchyma rather than artifacts, annotations or neighbouring organs?
+\end{enumerate}
+
+\section{Contributions}
+\begin{itemize}
+  \item A de-identified, radiologist-graded liver ultrasound dataset from \TBD{hospital name(s)}, Khulna, together with a semi-automatic pipeline for selecting liver images and removing patient information from scanner screenshots.
+  \item An open four-class steatosis grading framework built on ImageNet-pretrained CNNs, with patient-level cross-validation, patient-level aggregation of predictions and an external test cohort used only once.
+  \item A direct, binary-collapsed comparison with a published AutoML baseline.
+  \item Grad-CAM explanations for each severity grade, reviewed by a radiologist.
+\end{itemize}
+
+\section{Thesis Organization}
+Chapter~\ref{ch:lit} reviews how steatosis is diagnosed and graded and the related work on machine learning for liver ultrasound. Chapter~\ref{ch:data} describes the dataset: collection, de-identification, image selection, grading and splits. Chapter~\ref{ch:method} presents the proposed methodology. Chapter~\ref{ch:results} reports the experiments and results, Chapter~\ref{ch:discussion} discusses them and their limitations, and Chapter~\ref{ch:conclusion} concludes the thesis and outlines future work.

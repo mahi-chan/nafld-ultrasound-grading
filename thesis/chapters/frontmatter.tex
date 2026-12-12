@@ -1,0 +1,101 @@
+% ---------- Title page ----------
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\LARGE\bfseries \thesistitle\par}
+\vspace{3cm}
+\IfFileExists{figures/ku_logo.png}{\includegraphics[width=3.5cm]{figures/ku_logo}}{\TBD{put the KU logo at thesis/figures/ku\_logo.png}}\par
+\vspace{3cm}
+{\large Computer Science and Engineering Discipline\\
+Khulna University\\
+Khulna - 9208, Bangladesh\par}
+\vspace{1cm}
+{\large \thesisdate\par}
+\end{titlepage}
+
+% ---------- Inner title page ----------
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\LARGE\bfseries \thesistitle\par}
+\vspace{2.5cm}
+{\large
+GM Aman Ullah\\
+Student ID: 220225\\
+E-mail: \TBD{e-mail}\\[1cm]
+Sidratul Muntaha\\
+Student ID: 210208\\
+E-mail: \TBD{e-mail}\par}
+\vfill
+{\large Computer Science and Engineering Discipline\\
+Khulna University\\
+Khulna - 9208, Bangladesh\\[0.5cm]
+\thesisdate\par}
+\end{titlepage}
+\setcounter{page}{3}
+
+% ---------- Approval ----------
+\chapter*{}
+\vspace*{-3cm}
+\begin{center}
+{\large\bfseries Computer Science and Engineering Discipline\\ Khulna University}
+\end{center}
+\vspace{0.5cm}
+The undersigned hereby recommends to the Computer Science and Engineering Discipline for the acceptance of the thesis entitled \emph{\thesistitle} by GM Aman Ullah (ID: 220225) and Sidratul Muntaha (ID: 210208) in partial fulfillment of the requirements for the degree of Bachelor of Science in Computer Science and Engineering at Khulna University, Khulna.
+
+\vspace{1.8cm}
+\noindent
+\begin{tabular}{@{}p{0.5\textwidth}@{}}
+\rule{6cm}{0.4pt}\\
+\textbf{Thesis Supervisor}\\
+Aminul Islam\\
+Assistant Professor \TBD{confirm designation}\\
+Computer Science and Engineering Discipline\\
+Khulna University, Khulna
+\end{tabular}
+
+\vspace{1.5cm}
+\noindent
+\begin{tabular}{@{}p{0.5\textwidth}@{}}
+\rule{6cm}{0.4pt}\\
+\textbf{Second Examiner}\\
+\TBD{name}\\
+\TBD{designation}\\
+Computer Science and Engineering Discipline\\
+Khulna University, Khulna
+\end{tabular}
+
+\vspace{1.5cm}
+\noindent
+\begin{tabular}{@{}p{0.5\textwidth}@{}}
+\rule{6cm}{0.4pt}\\
+\textbf{Head of the Discipline}\\
+Dr.\ S.\ M.\ Rafizul Haque \TBD{confirm current head}\\
+Professor\\
+Computer Science and Engineering Discipline\\
+Khulna University, Khulna
+\end{tabular}
+
+% ---------- Declaration ----------
+\chapter*{Declaration}
+We, the undersigned, declare that this thesis is a presentation of our original research work. Wherever contributions of others are involved, every effort has been made to indicate this clearly, with due reference to the literature and acknowledgment of collaborative research and discussions. The ultrasound images were collected with the permission of the participating hospital and were de-identified before analysis. The work was done under the guidance of Mr.\ Aminul Islam, Assistant Professor, Computer Science and Engineering Discipline, Khulna University, Khulna.
+
+\vspace{2.5cm}
+\noindent
+\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt}\\
+GM Aman Ullah & Sidratul Muntaha\\
+ID: 220225 & ID: 210208
+\end{tabular}
+
+% ---------- Acknowledgment ----------
+\chapter*{Acknowledgment}
+\addcontentsline{toc}{chapter}{Acknowledgment}
+We express our sincere gratitude to our supervisor, Mr.\ Aminul Islam, for his guidance, suggestions and continuous encouragement throughout this study. We are grateful to our second examiner, \TBD{name}, for reviewing this report and suggesting improvements.
+
+We thank the authorities and the radiology staff of \TBD{hospital name(s)} for permitting the collection of ultrasound images, and \TBD{radiologist name} for grading the examinations and reviewing the model explanations. We also thank the patients who consented to the use of their de-identified images.
+
+Finally, we thank the teachers of the Computer Science and Engineering Discipline, our classmates and our families for their support.
+
+% ---------- Abstract ----------
+\input{chapters/abstract}
