@@ -34,7 +34,23 @@ The exported files carry no patient identifier after de-identification, so image
 Each examination was graded by \TBD{a radiologist with N years of experience} into one of four classes using the criteria in Table~\ref{tab:usgrade}: Normal (grade 0), Mild (1), Moderate (2) and Severe (3). \TBD{State whether grading came from the original clinical report or from a re-reading of the images for this study, and whether the radiologist was blinded to anything.} All images of an examination inherit its grade. \TBD{If a second radiologist graded a subset: n examinations, inter-observer quadratic-weighted kappa.}
 
 \section{Dataset Statistics}
-Table~\ref{tab:datastats} summarises the dataset. \TBD{The current prepared Gazi set has 346 images from 123 examinations, before the manual sorting pass and grading.}
+The experiments use three graded sources (Table~\ref{tab:sources}). Byra et al.\ \cite{byra2018} published B-mode images of 55 patients with a liver biopsy fat percentage, which was mapped to the four grades with the usual histology cut-offs (S0 $<$5\%, S1 5--33\%, S2 34--66\%, S3 $>$66\%). NFLD\_Dataset\_2 contains 735 liver images sorted by the team into three folders according to gallbladder and vessel wall visibility and liver size; it has no Severe class. Four patients of the second local set carry a grade typed on the scanner screen by the reporting radiologist. Frames of NFLD\_Dataset\_2 carry no patient identifier, so near-identical frames (mean absolute difference of $32\times32$ thumbnails below 7 grey levels, same grade) were merged into one pseudo-patient, giving 625 groups. The \TBD{Gazi} images are not yet graded and are not used in the experiments. Table~\ref{tab:datastats} shows the resulting split.
+
+\begin{table}[h]
+\centering
+\caption{Graded sources used in the experiments: patients (images) per grade.}\label{tab:sources}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Source & Reference standard & Normal & Mild & Moderate & Severe & Total \\
+\midrule
+Byra et al.\ \cite{byra2018} & Liver biopsy & 17 & 20 & 8 & 10 & 55 (550) \\
+NFLD\_Dataset\_2 & Visual grading by the team & 86 & 167 & 372 & 0 & 625 (735) \\
+Local hospital & Radiologist (on-screen grade) & 0 & 3 & 1 & 0 & 4 (14) \\
+\midrule
+Total & & 103 & 190 & 381 & 10 & 684 (1,299) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[h]
 \centering
@@ -43,12 +59,12 @@ Table~\ref{tab:datastats} summarises the dataset. \TBD{The current prepared Gazi
 \toprule
 Grade & Development & External test & Total \\
 \midrule
-Normal   & \TBD{} & \TBD{} & \TBD{} \\
-Mild     & \TBD{} & \TBD{} & \TBD{} \\
-Moderate & \TBD{} & \TBD{} & \TBD{} \\
-Severe   & \TBD{} & \TBD{} & \TBD{} \\
+Normal   & 80 (216)   & 23 (54)  & 103 (270) \\
+Mild     & 154 (327)  & 36 (82)  & 190 (409) \\
+Moderate & 305 (416)  & 76 (104) & 381 (520) \\
+Severe   & 8 (80)     & 2 (20)   & 10 (100) \\
 \midrule
-Total    & \TBD{} & \TBD{} & \TBD{} \\
+Total    & 547 (1,039) & 137 (260) & 684 (1,299) \\
 \bottomrule
 \end{tabular}
 \end{table}
