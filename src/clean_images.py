@@ -100,6 +100,7 @@ def clean(im):
     fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(fg, connectivity=8)
     if n < 2:
+        print("WARNING clean: no scan sector found, image kept uncropped")
         return im, int(m.sum())
     big = 1 + int(np.argmax(st[1:, 4]))
     hull = cv2.convexHull(cv2.findNonZero((lab == big).astype(np.uint8)))

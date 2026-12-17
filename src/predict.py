@@ -1,5 +1,5 @@
 """Grade raw liver ultrasound images end to end, no manual step:
-overlay removal + sector crop (clean_images.clean) -> CNN -> grade, probabilities, steatosis score, Grad-CAM.
+coloured-mark removal (prepare_images.unmark) + overlay removal + sector crop (clean_images.clean), as in training -> CNN -> grade, probabilities, steatosis score, Grad-CAM.
 
     .venv/Scripts/python.exe src/predict.py configs/combined.yaml scan1.jpg scan2.png ...
 
@@ -22,6 +22,7 @@ from pytorch_grad_cam.utils.image import show_cam_on_image
 import dataset as D
 import models as M
 from clean_images import clean
+from prepare_images import unmark
 from gradcam import target_layer
 
 
@@ -32,10 +33,12 @@ def load(cfg):
 
 
 def predict(model, cam, path, size):
-    grey = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
-    if grey is None:
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
         raise ValueError(f"cannot read image: {path}")
-    scan, _ = clean(grey)
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    # same order as training data: coloured calipers inpainted on the grey image, then white overlays + crop
+    scan, _ = clean(unmark(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), rgb))
     rgb = Image.fromarray(scan).convert("RGB")
     x = D.transforms(False, size)(rgb)[None]
     with torch.no_grad():

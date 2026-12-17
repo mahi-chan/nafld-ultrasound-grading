@@ -122,3 +122,31 @@ Figure~\ref{fig:gradcam} shows Grad-CAM maps for external test images of every g
 
 \section{Error Analysis}
 Most errors are between neighbouring grades (Figure~\ref{fig:cm}): 21 of 76 Moderate patients were called Mild, and 8 of 36 Mild patients Moderate. Six Mild patients were called Normal, which is the main source of missed steatosis in the binary task. Only one Normal patient was graded Moderate, and no patient was off by more than two grades. Severe has only two external test patients (ten in total, all from the Byra dataset), so its figures are not reliable, and a model could partly identify Severe from the Byra scanner rather than from the liver.
+
+\section{Robustness Checks}\label{sec:leak}
+\paragraph{Near-duplicate frames.} Because NFLD\_Dataset\_2 has no patient identifiers, two frames of one examination could end up in different pseudo-patients and so on both sides of the split. For every external image of this source, the closest development image was found with the same thumbnail distance used for grouping, and the external cohort was scored again without the patients that had a close development neighbour (Table~\ref{tab:leak}). Accuracy stays between 0.69 and 0.71 down to a threshold that removes half the cohort, so near-duplicates do not inflate the external result. At the strictest threshold only 32 patients remain and the estimate becomes noisy.
+
+\begin{table}[h]
+\centering
+\caption{External result after removing patients with a close development image (mean absolute thumbnail difference below the threshold, in grey levels).}\label{tab:leak}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Threshold & Patients removed & Patients left & 4-class acc. & Binary acc. \\
+\midrule
+none & 0   & 137 & 0.701 & 0.934 \\
+7    & 7   & 130 & 0.708 & 0.938 \\
+8    & 24  & 113 & 0.690 & 0.956 \\
+10   & 66  & 71  & 0.690 & 0.972 \\
+12   & 105 & 32  & 0.656 & 0.969 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Training length.} Figure~\ref{fig:curves} shows the training and validation loss on the first cross-validation fold. Validation loss falls with training loss and levels off from about epoch 18; it does not rise again, so the model is not overfitting within the 25-epoch schedule. Training accuracy ends near 0.72, so the network has not memorised the training patients either. To check whether the schedule stopped too early we repeated the full cross-validation with 40 fine-tuning epochs (45 in total). Patient-level accuracy was 0.634 against 0.644, $\kappa_w$ 0.619 against 0.611 and binary AUC 0.928 against 0.906. These differences are well inside the fold-to-fold spread, so longer training does not help and the 25-epoch schedule was kept.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/curves_fold1.png}
+\caption{Training and validation loss and accuracy on cross-validation fold 1 (ResNet-50). The dotted line marks the switch from head training to fine-tuning.}
+\label{fig:curves}
+\end{figure}
