@@ -25,7 +25,7 @@ def main(cfg_path):
     model.eval()
     _, ext = D.external_split(D.load_table(cfg["csv"]), cfg["external_frac"], cfg["seed"])
     sample = ext.groupby("label").head(cfg["gradcam_n"]).reset_index(drop=True)  # a few per class
-    ds = D.USDataset(sample, cfg["img_root"], False, cfg["size"])
+    ds = D.USDataset(sample, cfg["img_root"], False, cfg["size"], cfg.get("gain_norm", False), False, cfg.get("common_res", 0))
     (out / "gradcam").mkdir(exist_ok=True)
     with GradCAM(model=model, target_layers=[target_layer(model)]) as cam:
         for i, r in sample.iterrows():
