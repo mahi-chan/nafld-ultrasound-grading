@@ -77,9 +77,10 @@ def dev_table(cfg, skip_sources):
 def embeddings(dev, cfg, name, out):
     files = list(dict.fromkeys(dev.image_file))
     cache = out / f"emb_{name}.npz"
+    key = f"{cfg['img_root']}|{cfg.get('gain_norm', False)}|{cfg.get('common_res', 0)}"  # preprocessing the embeddings depend on
     if cache.exists():
         z = np.load(cache)
-        if list(z["files"]) == files:
+        if list(z["files"]) == files and "key" in z and str(z["key"]) == key:
             return dict(zip(files, z["emb"]))
     tf, embed = backbone(name)
     chunks = []
@@ -88,7 +89,7 @@ def embeddings(dev, cfg, name, out):
             x = torch.stack([tf(prep(Image.open(f"{cfg['img_root']}/{f}"), cfg)) for f in files[i:i + 32]]).to(DEV)
             chunks.append(embed(x).float().cpu().numpy())
     emb = np.concatenate(chunks)
-    np.savez(cache, files=np.array(files), emb=emb)
+    np.savez(cache, files=np.array(files), emb=emb, key=key)
     return dict(zip(files, emb))
 
 

@@ -21,7 +21,7 @@ def main(cfg_path):
     cfg = yaml.safe_load(open(cfg_path))
     out = Path("results") / cfg["name"] / "final"
     model = M.build(cfg["model"], False, len(D.CLASSES), cfg["drop"])
-    model.load_state_dict(torch.load(out / "model.pt", map_location="cpu"))
+    model.load_state_dict(torch.load(out / "model.pt", map_location="cpu", weights_only=True))
     model.eval()
     _, ext = D.external_split(D.load_table(cfg["csv"]), cfg["external_frac"], cfg["seed"])
     sample = ext.groupby("label").head(cfg["gradcam_n"]).reset_index(drop=True)  # a few per class

@@ -75,7 +75,7 @@ onresize=()=>img.complete&&img.width&&fit();
 function draw(){g.drawImage(img,0,0,cv.width,cv.height);g.lineWidth=2;
  for(const b of boxes.concat(drag?[drag]:[])){g.strokeStyle=C[b.region];g.strokeRect(b.x0*s,b.y0*s,(b.x1-b.x0)*s,(b.y1-b.y0)*s)}}
 function save(none){const f=L[i],bx=none?[{region:"none",x0:0,y0:0,x1:0,y1:0}]:boxes;
- return fetch("/save",{method:"POST",body:JSON.stringify({image_file:f,boxes:bx})}).then(r=>{
+ return fetch("/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image_file:f,boxes:bx})}).then(r=>{
   if(!r.ok)throw r.statusText;R[f]=bx;document.getElementById("msg").textContent="saved "+f})
   .catch(e=>{document.getElementById("msg").textContent="SAVE FAILED: "+e;throw e})}
 function go(d){(boxes.length?save():Promise.resolve()).then(()=>{i=Math.max(0,Math.min(L.length-1,i+d));show()})}
@@ -126,6 +126,8 @@ def make_handler(root):
         def do_POST(self):
             if self.path != "/save":
                 return self.send(404, b"not found", "text/plain")
+            if self.headers.get("Content-Type") != "application/json":  # forces a CORS preflight, so other sites can't post here
+                return self.send(415, b"json only", "text/plain")
             try:
                 d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if d["image_file"] not in images:
@@ -159,7 +161,7 @@ def _selftest():
         srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(t))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         u = f"http://127.0.0.1:{srv.server_address[1]}"
-        post = lambda body: urllib.request.urlopen(urllib.request.Request(u + "/save", json.dumps(body).encode()))
+        post = lambda body: urllib.request.urlopen(urllib.request.Request(u + "/save", json.dumps(body).encode(), {"Content-Type": "application/json"}))
         post({"image_file": "img/P1/a.png", "boxes": [{"region": "liver", "x0": 50, "y0": 60, "x1": 10, "y1": 20}]})
         assert load_regions(t / "regions.csv") == {"img/P1/a.png": [{"region": "liver", "x0": 10, "y0": 20, "x1": 50, "y1": 60}]}
         assert json.loads(urllib.request.urlopen(u + "/list").read())["regions"]["img/P1/a.png"][0]["x1"] == 50

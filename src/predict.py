@@ -28,7 +28,7 @@ from gradcam import target_layer
 
 def load(cfg):
     model = M.build(cfg["model"], False, len(D.CLASSES), cfg["drop"])
-    model.load_state_dict(torch.load(Path("results") / cfg["name"] / "final" / "model.pt", map_location="cpu"))
+    model.load_state_dict(torch.load(Path("results") / cfg["name"] / "final" / "model.pt", map_location="cpu", weights_only=True))
     return model.eval()
 
 

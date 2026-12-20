@@ -39,7 +39,7 @@ def score(model, tf, scans):
 def main(cfg_path, model_pt, out_json, *img_dirs):
     cfg = yaml.safe_load(open(cfg_path))
     model = M.build(cfg["model"], False, len(D.CLASSES), cfg["drop"])
-    model.load_state_dict(torch.load(model_pt, map_location="cpu"))
+    model.load_state_dict(torch.load(model_pt, map_location="cpu", weights_only=True))
     model.eval()
     tf = D.transforms(False, cfg["size"], cfg.get("gain_norm", False), False, cfg.get("common_res", 0))
     rows = []

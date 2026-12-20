@@ -33,7 +33,7 @@ def train_one(tr, cfg):
     torch.manual_seed(cfg["seed"])
     model = M.build(cfg["model"], cfg["pretrained"], len(D.CLASSES), cfg["drop"]).to(DEV)
     if cfg.get("init"):  # start from an earlier run's weights (e.g. the online-trained model) instead of ImageNet
-        model.load_state_dict(torch.load(cfg["init"], map_location=DEV))
+        model.load_state_dict(torch.load(cfg["init"], map_location=DEV, weights_only=True))
     counts = np.bincount(tr.label, minlength=len(D.CLASSES))
     loss_fn = nn.CrossEntropyLoss(weight=torch.tensor(len(tr) / (len(counts) * np.maximum(counts, 1)), dtype=torch.float32).to(DEV))
     for phase, epochs, lr in [("head", cfg["epochs_head"], cfg["lr_head"]), ("finetune", cfg["epochs_ft"], cfg["lr_ft"])]:
