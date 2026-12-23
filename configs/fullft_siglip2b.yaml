@@ -1,0 +1,17 @@
+name: fullft_siglip2b
+csv: data/own_drive/metadata.csv   # own hospital set only: 204 patients, 3 classes Normal/Mild/Moderate; group = real patient for splits
+img_root: data/own_drive
+model: vit_base_patch16_siglip_224.v2_webli
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 40
+lr_head: 0.001
+lr_ft: 0.00003
+unfreeze_tensors: 10000   # more than any model has: every layer is fine-tuned
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3

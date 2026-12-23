@@ -80,6 +80,11 @@ So BiomedCLIP is **fine-tuned**, not frozen: frozen with a trained classifier fo
 | own3_siglip2b (SigLIP 2 B/16, WebLI) | 0.530 (0.46–0.60) | 0.15 | 0.65 |
 | own3_caformers36 (CAFormer-S36, ImageNet-22k) | 0.572 (0.50–0.64) | 0.27 | 0.69 |
 | own3_mambaoutb (MambaOut-B, ImageNet-1k) | 0.584 (0.52–0.65) | 0.21 | 0.66 |
+| fullft_eva02b | 0.506 (0.43–0.58) | 0.12 | 0.58 |
+| fullft_convnextv2b | 0.608 (0.53–0.67) | 0.28 | 0.63 |
+| fullft_siglip2b | 0.428 (0.36–0.50) | 0.12 | 0.63 |
+| fullft_caformers36 | 0.633 (0.57–0.70) | 0.33 | 0.70 |
+| fullft_mambaoutb | 0.590 (0.51–0.66) | 0.27 | 0.68 |
 | bal11_resnet50 / bal11_biomedclip (25 patients) | 0.44 / 0.24 | 0.32 / −0.39 | |
 
 Binary (Normal vs fatty), 5-fold CV on 166 development patients:
@@ -128,6 +133,8 @@ Five more transformers from timm, each trained exactly like `own3_biomedclip` (s
 ### Recent backbones
 
 Five recent timm backbones under the same protocol (job 1453). Moderate patients found (of 9): EVA-02 1, ConvNeXt-V2 1, SigLIP 2 1, CAFormer 2, MambaOut 0. None beats ResNet-50 or DeiT-B; EVA-02 is the weakest run of all. The shared protocol only fine-tunes the last 40 parameter tensors at 2e-5, which is a shallower slice of ConvNeXt-V2, CAFormer and EVA-02 (many small tensors per block) than of ResNet-50, and SigLIP 2 / EVA-02 expect CLIP-style normalisation while the loader uses ImageNet statistics, so these models may be under-tuned rather than worse.
+
+The same five backbones were then fully fine-tuned with the `fullft_resnet50` settings (all layers, 40 epochs, lr 3e-5, batch 32; job 1454). ConvNeXt-V2 (0.524 → 0.608) and CAFormer-S36 (0.572 → 0.633, kappa 0.33 (0.18–0.47), AUC 0.70) gained clearly; CAFormer-S36 is the best 3-grade run so far, though its interval still overlaps ResNet-50 full fine-tune (0.602). MambaOut barely changed (0.590). The two image–text / masked-modelling ViTs got worse: SigLIP 2 dropped to 0.428 and called 33 patients Moderate (1 correct), EVA-02 stayed near chance; both would likely need layer-wise learning-rate decay and their own normalisation, which `train.py` does not have. Moderate found (of 9): EVA-02 0, ConvNeXt-V2 1, SigLIP 2 1, CAFormer 1, MambaOut 0.
 
 ## Grad-CAM
 
