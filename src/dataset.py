@@ -6,11 +6,11 @@ from sklearn.model_selection import StratifiedGroupKFold
 from torch.utils.data import Dataset
 from torchvision import transforms as T
 
-CLASSES = ["Normal", "Mild", "Moderate", "Severe"]
+CLASSES = ["Normal", "Mild", "Moderate"]  # own hospital set has no Severe (grade 3) cases
 def load_table(csv):
-    """Needs columns patient_id, image_file, us_grade (radiologist steatosis grade 0-3, one row per image)."""
+    """Needs columns patient_id, image_file, us_grade (radiologist steatosis grade 0-2, one row per image)."""
     df = pd.read_csv(csv)
-    assert df["us_grade"].isin(range(len(CLASSES))).all(), "us_grade must be 0-3"
+    assert df["us_grade"].isin(range(len(CLASSES))).all(), f"us_grade must be 0-{len(CLASSES) - 1}"
     df["label"] = df["us_grade"].astype(int)
     return df
 

@@ -1,0 +1,17 @@
+name: byra3_pre_biomedclip
+csv: data/own_drive/byra3.csv   # Byra 2018, biopsy grades, Severe merged into Moderate; pretraining only
+img_root: data/own_drive
+model: biomedclip   # medical-domain backbone (PubMed figures incl. ultrasound), src/models.py
+pretrained: true
+size: 224
+batch_size: 16
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.00002   # ViT fine-tuning needs a lower rate than the ResNet
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3

@@ -1,0 +1,17 @@
+name: lo14_fullft_resnet50
+csv: data/own_drive/metadata.csv   # own hospital set only: 204 patients, 3 classes Normal/Mild/Moderate; group = real patient for splits
+img_root: data/own_drive
+model: resnet50
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 40
+lr_head: 0.001
+lr_ft: 0.00003
+unfreeze_tensors: 161
+drop: 0.3
+folds: 5
+external_frac: 0.0667   # 1/15 of the livers held out (~14 folders); fresh split, not the 38-patient one
+seed: 0
+gradcam_n: 3

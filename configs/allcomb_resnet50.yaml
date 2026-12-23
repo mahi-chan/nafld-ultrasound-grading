@@ -1,0 +1,20 @@
+name: allcomb_resnet50
+csv: data/own_drive/metadata.csv   # own hospital set only: 204 patients, 3 classes Normal/Mild/Moderate; group = real patient for splits
+img_root: data/own_drive
+model: resnet50
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3
+robust_aug: true
+extra_train_csv: data/own_drive/byra3.csv
+init: results/byra3_pre_resnet50/fit/model.pt

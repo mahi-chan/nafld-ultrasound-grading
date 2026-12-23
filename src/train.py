@@ -3,6 +3,7 @@ python src/train.py configs/smoke.yaml --final    -> train on all dev patients, 
 
 Fixed epochs, no checkpoint picking on validation data, so CV numbers are not selection-biased."""
 import argparse
+import time
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -29,7 +30,10 @@ def predict(model, df, cfg):
 
 def train_one(tr, cfg):
     if cfg.get("extra_train_csv"):  # extra images used for training only, never validated or tested on
-        tr = pd.concat([tr, D.load_table(cfg["extra_train_csv"])], ignore_index=True)
+        extra = D.load_table(cfg["extra_train_csv"])
+        if cfg.get("binary"):  # same Normal vs fatty relabelling as the main table
+            extra = extra.assign(label=(extra.label > 0).astype(int))
+        tr = pd.concat([tr, extra], ignore_index=True)
     torch.manual_seed(cfg["seed"])
     model = M.build(cfg["model"], cfg["pretrained"], len(D.CLASSES), cfg["drop"]).to(DEV)
     if cfg.get("init"):  # start from an earlier run's weights (e.g. the online-trained model) instead of ImageNet
@@ -39,12 +43,32 @@ def train_one(tr, cfg):
     for phase, epochs, lr in [("head", cfg["epochs_head"], cfg["lr_head"]), ("finetune", cfg["epochs_ft"], cfg["lr_ft"])]:
         M.freeze_backbone(model) if phase == "head" else M.unfreeze_top(model, cfg["unfreeze_tensors"])
         opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=1e-4)
-        for _ in range(epochs):
+        for ep in range(epochs):
             model.train()
+            t0, tot, right, n = time.time(), 0.0, 0, 0
             for x, y in loader(tr, cfg, True):
+                x, y = x.to(DEV), y.to(DEV)
                 opt.zero_grad()
-                loss_fn(model(x.to(DEV)), y.to(DEV)).backward()
+                if cfg.get("mixup"):  # alpha of Beta(alpha, alpha); each batch is mixup or CutMix at random
+                    lam, perm = float(np.random.beta(cfg["mixup"], cfg["mixup"])), torch.randperm(len(y), device=DEV)
+                    if np.random.rand() < 0.5:
+                        x = lam * x + (1 - lam) * x[perm]
+                    else:
+                        h, w = x.shape[2:]
+                        ch, cw = int(h * (1 - lam) ** 0.5), int(w * (1 - lam) ** 0.5)
+                        cy, cx = np.random.randint(h), np.random.randint(w)
+                        y0, y1, x0, x1 = max(cy - ch // 2, 0), min(cy + ch // 2, h), max(cx - cw // 2, 0), min(cx + cw // 2, w)
+                        x = x.clone(); x[:, :, y0:y1, x0:x1] = x[perm, :, y0:y1, x0:x1]
+                        lam = 1 - (y1 - y0) * (x1 - x0) / (h * w)  # actual pasted area after clipping at the border
+                    out = model(x)
+                    loss = lam * loss_fn(out, y) + (1 - lam) * loss_fn(out, y[perm])
+                else:
+                    out = model(x)
+                    loss = loss_fn(out, y)
+                loss.backward()
                 opt.step()
+                tot += loss.item() * len(y); right += (out.argmax(1) == y).sum().item(); n += len(y)
+            print(f"  {phase:8s} epoch {ep + 1:2d}/{epochs}  loss {tot / n:.4f}  train acc {right / n:.3f}  {time.time() - t0:.0f}s", flush=True)
     return model
 
 
@@ -95,10 +119,16 @@ def main():
         torch.save(model.state_dict(), out / "final" / "model.pt")
     else:
         parts, fold_acc = [], []
-        for tr, va in D.split_patients(dev, cfg["folds"], cfg["seed"]):
+        for k, (tr, va) in enumerate(D.split_patients(dev, cfg["folds"], cfg["seed"]), 1):
+            if cfg.get("train_frac"):  # learning curve: keep this share of training patients, per grade, validation fold unchanged
+                pl = tr.groupby("patient_id").label.first()
+                keep = pl.groupby(pl).sample(frac=cfg["train_frac"], random_state=cfg["seed"]).index
+                tr = tr[tr.patient_id.isin(keep)]
+            print(f"fold {k}/{cfg['folds']}: {tr.patient_id.nunique()} train / {va.patient_id.nunique()} val patients on {DEV}", flush=True)
             p = predict(train_one(tr, cfg), va, cfg)
             parts.append((va.label.values, p, va.patient_id.values))
             fold_acc.append(E.evaluate(*parts[-1])["patient_level"]["accuracy"])
+            print(f"fold {k} val patient accuracy {fold_acc[-1]:.3f}", flush=True)
         res = E.evaluate(*(np.concatenate(z) for z in zip(*parts)))
         res["fold_patient_accuracy"] = {"values": fold_acc, "mean": float(np.mean(fold_acc)), "sd": float(np.std(fold_acc))}
         E.save(res, out / "cv")

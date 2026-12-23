@@ -1,0 +1,18 @@
+name: gazi_fullft_resnet50
+csv: data/own_drive/metadata_gazi.csv   # Gazi (G) folders only, one machine (Samsung V5)
+img_root: data/own_drive
+model: resnet50
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 40
+lr_head: 0.001
+lr_ft: 0.00003
+unfreeze_tensors: 161
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3
+split_from: results/own3_resnet50/splits.csv   # same dev/external patients as every other own-data run

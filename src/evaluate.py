@@ -69,7 +69,7 @@ def save(res, out_dir):
     cm = np.array(res["patient_level"]["confusion_matrix"])
     fig, ax = plt.subplots(figsize=(4, 4))
     ax.imshow(cm, cmap="Blues")
-    ax.set_xticks(range(4), CLASSES, rotation=45); ax.set_yticks(range(4), CLASSES)
+    ax.set_xticks(range(len(CLASSES)), CLASSES, rotation=45); ax.set_yticks(range(len(CLASSES)), CLASSES)
     ax.set_xlabel("Predicted"); ax.set_ylabel("Radiologist grade (true)")
     for (i, j), v in np.ndenumerate(cm):
         ax.text(j, i, v, ha="center", va="center")

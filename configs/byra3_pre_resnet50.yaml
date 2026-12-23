@@ -1,0 +1,17 @@
+name: byra3_pre_resnet50
+csv: data/own_drive/byra3.csv   # Byra 2018, biopsy grades, Severe merged into Moderate; pretraining only
+img_root: data/own_drive
+model: resnet50
+pretrained: true
+size: 224
+batch_size: 32
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.0001
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3

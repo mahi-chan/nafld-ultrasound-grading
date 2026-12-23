@@ -1,0 +1,9 @@
+file,patient_id,image_file,true_grade,predicted_grade
+trueMild_predNormal_A001.png,A001,img/A001/1_right.png,Mild,Normal
+trueNormal_predMild_A002.png,A002,img/A002/1_right.png,Normal,Mild
+trueModerate_predMild_A006.png,A006,img/A006/1_right.png,Moderate,Mild
+trueNormal_predNormal_A010.png,A010,img/A010/1_left.png,Normal,Normal
+trueNormal_predMild_A013.png,A013,img/A013/1_right.png,Normal,Mild
+trueMild_predNormal_A020.png,A020,img/A020/1_right.png,Mild,Normal
+trueMild_predNormal_A022.png,A022,img/A022/1_right.png,Mild,Normal
+trueModerate_predNormal_G138.png,G138,img/G138/288_left.png,Moderate,Normal
