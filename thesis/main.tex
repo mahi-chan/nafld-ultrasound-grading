@@ -1,45 +1,55 @@
 \documentclass[12pt,a4paper]{report}
+% Layout measured from papers/previous year's report/Defense_Report_v1.pdf.
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage[margin=1in]{geometry}
-\usepackage{setspace}\onehalfspacing
+\usepackage{mathptmx} % Times
+\renewcommand{\ttdefault}{lmtt}
+\usepackage[margin=1in,includefoot]{geometry}
+\usepackage{setspace}\setstretch{1.525}
+\setlength{\parskip}{12pt plus 1pt minus 4pt}
 \usepackage{graphicx,booktabs,array,amsmath,amssymb,xcolor,caption,subcaption}
+\captionsetup{font={stretch=1}}
+\setlength{\intextsep}{18pt}
 \usepackage[numbers,sort&compress]{natbib}
-\usepackage[nottoc]{tocbibind}
+\setlength{\bibsep}{8pt}
 \usepackage{titlesec}
+\usepackage[titles]{tocloft} % keeps report's own Contents heading
+\setlength{\cftparskip}{0pt}
+\usepackage{pdfpages}
+\usepackage{adjustbox} % chapter tables use max width=\textwidth: shrinks only tables that would overflow
 \usepackage{microtype}
 \setlength{\emergencystretch}{1.5em} % lets lines with long unbreakable terms (Inception-ResNet-v2) stretch instead of overflowing
 \usepackage[hidelinks]{hyperref}
 
-% "Chapter I" headings, as in the discipline's previous reports; sections stay 1.1, 1.2.
-\titleformat{\chapter}[display]{\normalfont\bfseries\centering}{\LARGE\chaptertitlename\ \Roman{chapter}}{8pt}{\Huge}
-\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+\titleformat{\chapter}[display]{\normalfont\Huge\bfseries\centering}{\chaptertitlename\ \thechapter}{-5pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{25pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\centering}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
 
 % Visible marker for anything still missing; search for \TBD before submission.
 \newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
 
 \newcommand{\thesistitle}{A Deep Learning Framework for Multi-Class Severity Grading of Nonalcoholic Fatty Liver Disease from Ultrasound Images with Explainability}
-\newcommand{\thesisdate}{23 December, 2026}
+\newcommand{\thesisdate}{23-December-2026}
+\newcommand{\approvaldate}{December, 2026}
 
 \begin{document}
-\pagenumbering{roman}
 \input{chapters/frontmatter}
 
+{\singlespacing\setlength{\parskip}{0pt}
 \tableofcontents
 \listoffigures
-\listoftables
-\input{chapters/abbreviations}
+\listoftables}
 
-\cleardoublepage
-\pagenumbering{arabic}
 \input{chapters/ch1_introduction}
 \input{chapters/ch2_literature}
-\input{chapters/ch3_dataset}
-\input{chapters/ch4_methodology}
-\input{chapters/ch5_results}
-\input{chapters/ch6_discussion}
+\input{chapters/ch3_background}
+\input{chapters/ch4_dataset}
+\input{chapters/ch5_method}
+\input{chapters/ch6_evaluation}
 \input{chapters/ch7_conclusion}
 
-\bibliographystyle{unsrtnat}
-\bibliography{refs}
+{\singlespacing
+\bibliographystyle{IEEEtranN}
+\bibliography{refs}}
+\input{chapters/appendix}
 \end{document}

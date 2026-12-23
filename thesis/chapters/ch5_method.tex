@@ -1,0 +1,118 @@
+\chapter{Proposed Method}\label{ch:method}
+
+The proposed method has four stages (Figure~\ref{fig:pipeline}): (1) pre-processing and augmentation, (2) a pretrained network fine-tuned for steatosis grading, (3) patient-level evaluation against the AutoML baseline, and (4) Grad-CAM explanation. It is implemented in Python with PyTorch \cite{paszke2019} and the \texttt{timm} model library \cite{wightman2019}; every hyper-parameter below is read from a configuration file so each reported run can be reproduced.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/pipeline.png}
+\caption{Proposed method}\label{fig:pipeline}
+\end{figure}
+
+\section{Image Pre-processing}\label{sec:prep}
+The steps of pre-processing are shown in Figure~\ref{fig:prepsteps}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/prep_steps.png}
+\caption{Pre-processing steps}\label{fig:prepsteps}
+\end{figure}
+
+An abdominal examination shows many organs (kidneys, gallbladder, spleen, pancreas, bladder), so liver images had to be picked out first. Each exported screenshot was scored with BiomedCLIP \cite{zhang2023biomedclip}, a vision-language model pretrained on biomedical image-text pairs, against short text descriptions of each organ (zero-shot classification). Images with a liver probability of at least 0.8 were accepted, those at or below 0.2 were rejected, and the uncertain ones were sorted by hand. For the dk mg set, BiomedCLIP accepted 52 images, rejected 562 and left 182 undecided. Checking by eye recovered 49 liver images among the undecided and 15 among the rejected, and removed two fetal heads that the model had scored as liver. BiomedCLIP was much less reliable on the Voluson screens than on the Samsung ones, so every dk mg panel was finally checked by eye.
+
+Each selected screenshot was then processed automatically (Figure~\ref{fig:prep}):
+\begin{enumerate}
+  \item The header and side panels, which hold the patient name, ID and scan settings, were blanked out. On the Samsung screens the scan date and time were first read from the header by template matching.
+  \item Coloured measurement calipers and labels (green on Samsung, yellow on Voluson) were removed by colour and filled in from the surrounding tissue (inpainting), and the image was converted to grey scale.
+  \item Dual-view screens were split into their two panels, and only liver panels were kept.
+  \item White overlays left inside the image, such as caliper crosses, measurement boxes and the occasional printer dialog captured with the screenshot, were detected and inpainted, and the image was cropped to the ultrasound sector.
+\end{enumerate}
+Steps 2 and 4 matter because the network would otherwise be able to learn from measurement marks, which radiologists tend to add on abnormal livers. The same overlay removal and cropping were applied to the Byra images.
+
+The graded local scans were cleaned further: everything outside the scan sector was set to black, near-white text and caliper marks on the dk mg screens were inpainted, and the bottom quarter of every scan was cut off, because removed measurement boxes had left smooth inpainted bands there. Eight images turned out not to show the liver, for example a fetal head. All runs reported in Chapter~\ref{ch:results} used these cleaned images. The eight non-liver images were not removed: five belong to development folders and three to external folders (G021, G060 and G123). Each of these folders also holds liver images, and a folder's prediction is the mean over all of its images, so their effect is diluted but not zero.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/prep.png}
+\caption{Image preparation for a local scan: (a) panel after the identifying header and side text were blanked; (b) after removal of calipers and labels and cropping to the scan sector.}\label{fig:prep}
+\end{figure}
+
+Finally, the cropped images are resized to $224\times224$ pixels, replicated to three channels and normalized with ImageNet \cite{deng2009} mean and standard deviation, which matches the pretrained backbones.
+\section{Image Augmentation}
+Training images are augmented with random horizontal flips, rotations up to $10^\circ$, random resized crops (scale $0.85$--$1.0$), brightness and contrast jitter of $\pm5\%$, and a light Gaussian blur ($3\times3$ kernel) on 20\% of images. These transformations imitate variation in probe position, gain and patient anatomy \cite{shorten2019}. Horizontal flips are plausible because the liver is imaged from several directions. Vertical flips are not used, because they would turn the depth attenuation of the beam upside down, and attenuation is itself a sign of fat. The brightness jitter is kept small because echogenicity is the feature that separates the grades; a larger jitter could blur the difference between neighbouring grades. Augmentation is applied on the fly during training rather than by saving extra copies, so an augmented copy can never end up in a validation fold. Validation and test images are only resized and normalized. Examples are shown in Figure~\ref{fig:aug}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/augmentation.png}
+\caption{Augmentations applied to one image of the Byra dataset, before overlay removal and cropping. The blur is drawn stronger than in training so that it is visible}\label{fig:aug}
+\end{figure}
+
+\section{Labels and Data Splits}\label{sec:splits}
+Each image inherits the grade of its patient (Section~\ref{sec:grading}). Three tasks are studied: three grades on the local dataset (Normal 0, Mild 1, Moderate 2), Normal versus steatosis on the local dataset, and four grades on the Byra dataset (Severe 3).
+
+All splits are made \emph{by patient}, never by image, because the several views of one patient are highly similar and an image-level split would leak information between training and test data. About 20\% of patients form an external test cohort that is not used for training or for choosing the final models. The remaining development cohort is divided into five stratified, patient-grouped folds for cross-validation.
+
+\section{Model Training}\label{sec:training}
+Two pretrained networks are compared, ResNet-50 and BiomedCLIP.
+
+\subsection{ResNet-50 Model}
+ResNet-50 \cite{he2016} is a CNN with 50 layers. Very deep networks are hard to train because the gradient becomes weak in the early layers. ResNet solves this with shortcut connections, which add the input of a block to its output, so that each block only has to learn the difference between the two. ResNet-50 has four stages of such residual blocks, followed by global average pooling and a linear layer (Figure~\ref{fig:resnet}). It is initialized from ImageNet weights, and its classifier is the library's standard head (global average pooling, dropout $0.3$, linear layer).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\textwidth]{figures/resnet50.png}
+\caption{ResNet-50 architecture and one residual block}\label{fig:resnet}
+\end{figure}
+
+\subsection{BiomedCLIP Model}
+BiomedCLIP \cite{zhang2023biomedclip} is a vision-language model trained on fifteen million image-caption pairs from biomedical publications. Only its image encoder is used here, a vision transformer that divides a $224\times224$ image into $16\times16$ patches (Figure~\ref{fig:biomedclip}). Because it was pretrained on biomedical images, its features may suit ultrasound better than those learned from everyday photographs. BiomedCLIP is fine-tuned, in the same two phases as ResNet-50 (Section~\ref{sec:training}). A classifier (dropout 0.3 and a linear layer on the 512-dimensional image embedding) is first trained for 5 epochs at a learning rate of $10^{-3}$ with the encoder frozen. Then the last three transformer blocks, the final normalisation layer, the projection and the classifier (the last 40 parameter tensors, 21.7 of 86.2 million parameters) are fine-tuned for 20 epochs at $2\times10^{-5}$, with a batch size of 16.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\textwidth]{figures/biomedclip.png}
+\caption{BiomedCLIP image encoder with a classifier}\label{fig:biomedclip}
+\end{figure}
+
+\subsection{Training Procedure}
+Training of the plain model has two phases. In the first, the backbone is frozen and only the head is trained for 5 epochs at a learning rate of $10^{-3}$. In the second, the last 40 parameter tensors of the network are unfrozen and fine-tuned for 20 epochs at $10^{-4}$. We use AdamW \cite{loshchilov2019} (weight decay $10^{-4}$) and a cross-entropy loss weighted by inverse class frequency in the training fold to counter class imbalance. The number of epochs is fixed, so no validation data is used to pick checkpoints. Images are resized to $224\times224$ pixels, the batch size is 32 and a dropout of 0.3 is applied before the classifier; these values match the configuration files of the final runs (\texttt{configs/} in the repository). For ResNet-50 the last 40 tensors are the end of the third stage, the whole fourth stage and the classifier (15.8 of 23.5 million parameters). The fully fine-tuned model instead unfreezes all 161 tensors and trains for 40 epochs at $3\times10^{-5}$.
+
+\subsection{Training Variants}
+The following changes to the plain model were tested on the same development patients:
+\begin{itemize}
+  \item \textbf{Full fine-tuning:} all layers are fine-tuned, for 40 epochs.
+  \item \textbf{Longer training:} the plain model trained for 40 epochs.
+  \item \textbf{Stronger augmentation} than described above. The image is shrunk to 50--100\% of its size and enlarged back, which coarsens the speckle; with probability 0.5 new multiplicative speckle (gamma-distributed, 8--30 looks) is added; then horizontal flip, rotation up to $\pm15^\circ$, a random crop of 60--100\% of the area (aspect ratio 0.8--1.25), brightness $\pm5\%$, contrast $\pm10\%$ and a Gaussian blur with probability 0.3.
+  \item \textbf{Mixup and CutMix:} training images and their labels are blended \cite{zhang2018mixup} or patches are exchanged between images \cite{yun2019cutmix}, together with the Byra images as extra training data. For each batch one of the two is chosen with equal probability; the mixing weight $\lambda$ is drawn from $\mathrm{Beta}(0.4, 0.4)$, a CutMix box has sides $\sqrt{1-\lambda}$ times the image size, and the class-weighted loss of both labels is weighted by $\lambda$ and $1-\lambda$.
+  \item \textbf{Byra as extra training data:} the biopsy-graded images are added to every training fold and never to a validation fold.
+  \item \textbf{Pretraining on Byra:} the network is first trained on Byra and then on the local images.
+  \item \textbf{10-fold cross-validation,} which leaves more patients for training in each fold.
+  \item \textbf{One scanner only:} the fully fine-tuned model trained and cross-validated on the 112 Gazi development patients, all from one Samsung V5 scanner, with the same external split.
+  \item \textbf{Smaller test set:} the fully fine-tuned model with 1/15 of the livers held out instead of a fifth (191 development and 13 test patients, a new split), as in studies that train on nearly all patients.
+\end{itemize}
+A learning curve was obtained by training the plain model on 25\%, 50\%, 75\% and 100\% of the training patients.
+
+\subsection{Choice of the Final Models}
+ For three grades the choice considers $\kappa_w$ and accuracy together, because a model can gain accuracy just by calling more patients Normal. For the binary task it considers accuracy and AUC. Models are compared by cross-validation on the development cohort only; each chosen configuration is then to be retrained on the whole development cohort and evaluated once on the external cohort.
+
+\section{Visual Explanation using Explainable AI Grad-CAM}
+Gradient-weighted Class Activation Mapping (Grad-CAM) \cite{selvaraju2017} shows which image regions influenced a prediction most. It works in the following steps:
+\begin{itemize}
+  \item \textbf{Gradients:} the gradient of the predicted class score is calculated with respect to the feature maps of the last convolutional layer.
+  \item \textbf{Weights:} the gradients of each feature map are averaged, which gives the importance of that map.
+  \item \textbf{Combination:} the feature maps are added with these weights, and ReLU keeps only the regions that support the class.
+  \item \textbf{Overlay:} the result is enlarged to the image size and drawn over it as a heatmap, with red for high and blue for low influence.
+\end{itemize}
+In this work Grad-CAM is computed on the last convolutional block of the ResNet-50 model, with the predicted class as the target. The heatmaps are inspected to check whether the model attends to liver parenchyma or to scanner overlays and background structures.
+
+\section{K-Fold Cross Validation}
+In k-fold cross-validation the development patients are divided into $k$ parts of about equal size. The model is trained $k$ times, each time on $k-1$ parts, and tested on the part that was left out. Every patient is therefore predicted exactly once by a model that has not seen that patient. We use $k=5$ (Figure~\ref{fig:kfold}), with the share of each grade kept similar in all folds. With so few patients this gives a more reliable estimate than a single split. The predictions of all folds are joined before the metrics are calculated. The external test patients are not part of any fold.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/kfold.png}
+\caption{Five-fold cross-validation and the external test cohort}\label{fig:kfold}
+\end{figure}
+
+\section{Implementation}
+\begin{sloppypar}
+Code is in \texttt{src/} with experiment settings in \texttt{configs/}. \texttt{prepare\_byra.py} and \texttt{prepare\_images.py} convert each source into images plus a metadata table, \texttt{clean\_images.py} removes overlays and crops the sector, and \texttt{build\_own.py} builds the training table from the graded folders. \texttt{dataset.py}, \texttt{models.py}, \texttt{train.py}, \texttt{evaluate.py} and \texttt{gradcam.py} hold the training and evaluation code. The Byra benchmark was trained on a laptop GPU (NVIDIA RTX 3050 Ti, 4\,GB) and the local experiments on a computing cluster (KU AI HPC Cluster, Khulna University; one NVIDIA GeForce RTX 4090, 24~GB, per job, scheduled with Slurm). Each run writes its metrics and the list of patients in each split to \texttt{results/}.
+\end{sloppypar}

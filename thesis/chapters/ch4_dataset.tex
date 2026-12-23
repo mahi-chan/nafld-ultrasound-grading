@@ -1,0 +1,85 @@
+\chapter{Dataset}\label{ch:data}
+% Local counts: data/new/labeled; development/external split: grade counts of the 166 development patients, external = total minus development.
+% Byra counts: results/byra_resnet50.
+
+Two graded datasets are used in this work: a local set of liver ultrasound examinations collected in Khulna, which is the main dataset, and the public Byra dataset, whose grades come from biopsy. This chapter describes where each comes from, how patient information was removed, how liver images were selected, how the grades were obtained and how patients were split into development and external test cohorts.
+
+\section{Data Sources}
+\paragraph{Byra et al.\ dataset.} Byra et al.\ \cite{byra2018} released B-mode images of 55 severely obese patients (mean age $40.1\pm9.1$ years, mean BMI $45.9\pm5.6$, 20\% male) examined before bariatric surgery. The images were acquired with a GE Vivid E9 system and a 2.5\,MHz sector probe, and each patient contributes ten consecutive frames. The dataset is public under a CC BY 4.0 licence. Every patient had a liver biopsy, and the percentage of hepatocytes containing fat is given for each one.
+
+\paragraph{Local dataset.}\label{sec:localdata} The local images come from three sources:
+\begin{itemize}
+  \item \textbf{Gazi:} routine abdominal ultrasound examinations recorded at Gazi Medical College Hospital, Khulna, between 17 and 30 September 2026 on a Samsung Medison V5 scanner with a CA2-8AD curved-array probe (2--4\,MHz).
+  \item \textbf{A-series:} examinations recorded at Gazi Medical College Hospital on a Samsung scanner between 3 and 15 December 2026.
+  \item \textbf{dk mg:} screenshots exported from a second scanner at Gazi Medical College Hospital, a GE Voluson E8. Most of the 796 exported screenshots were obstetric, pelvic or small-parts examinations, and only the liver images were kept.
+\end{itemize}
+After liver selection and de-identification (Section~\ref{sec:prep}), the liver images were sorted into folders, one per examination, and each folder was graded. The graded set has 204 folders with 410 images (Table~\ref{tab:localdata}). Each folder is treated as one patient in this thesis. The 204 folders show 186 different livers, because some livers appear in more than one folder. In every run, the external split and the cross-validation folds were drawn by liver, not by folder (a grouped stratified split on a liver identifier), so all folders of one liver fall in the same fold and on the same side of the external split. Results still count each folder as one patient.
+
+\begin{table}[htbp]
+\centering
+\caption{Local dataset: patients (images) per source and grade.}\label{tab:localdata}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Source} & \textbf{Normal} & \textbf{Mild} & \textbf{Moderate} & \textbf{Total} \\
+\hline
+A-series & 24 (24) & 24 (26) & 6 (7) & 54 (57) \\
+Gazi & 78 (195) & 53 (130) & 5 (9) & 136 (334) \\
+dk mg & 2 (4) & 12 (15) & 0 (0) & 14 (19) \\
+\hline
+Total & 104 (223) & 89 (171) & 11 (16) & 204 (410) \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Grouping images into patients.} The local exports carry no patient identifier once de-identified, so images were grouped into examinations by scan time: consecutive liver images less than 10 minutes apart were assigned to the same examination, and each examination was treated as one patient. One of the authors checked this grouping against the hospital's scan register.
+
+\section{Ground-Truth Grading}\label{sec:grading}
+The two datasets use different reference standards, and the grade of a patient is given to all of that patient's images.
+\begin{itemize}
+  \item \textbf{Local dataset:} each folder was graded Normal, Mild or Moderate by two consultant sonologists, Dr.\ Jinat Gulshan, MBBS (RU), DMU (DIU), Consultant Sonologist, Gazi Medical College Hospital, Khulna, and Dr.\ Naivi Sultana, MBBS, MPH, AMC, DMU, Consultant Sonologist, based on the visibility of the gallbladder and vessel walls. No folder was graded Severe.
+  \item \textbf{Byra et al.:} the biopsy fat percentage, mapped to grades with the usual histology cut-offs (S0 $<$5\%, S1 5--33\%, S2 34--66\%, S3 $>$66\%).
+\end{itemize}
+The local grades are not fully consistent. For six livers that appear in more than one folder, the folders carry different grades, and one dk mg folder is graded Normal although the grade typed on the screen at the examination is Moderate. Liver brightness on its own was not used as the grading rule, because overall image brightness depends heavily on the gain the operator sets.
+
+\section{Dataset Statistics}
+Table~\ref{tab:datastats} shows the patients per grade and how they were split (Section~\ref{sec:splits}), and Figure~\ref{fig:distribution} shows the distribution of grades. In the local dataset, Normal and Mild make up 193 of the 204 patients. Moderate is rare, with 11 patients, and Severe is absent, so the local experiments use three grades. All four grades are present only in the Byra dataset.
+
+\begin{table}[htbp]
+\centering
+\caption{Number of patients per grade and cohort.}\label{tab:datastats}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+ & \multicolumn{3}{c|}{Local dataset} & \multicolumn{3}{c|}{Byra dataset} \\
+\cline{2-4} \cline{5-7}
+\textbf{Grade} & \textbf{Development} & \textbf{External} & \textbf{Total} & \textbf{Development} & \textbf{External} & \textbf{Total} \\
+\hline
+Normal   & 88 & 16 & 104 & 14 & 3 & 17 \\
+Mild     & 69 & 20 & 89  & 16 & 4 & 20 \\
+Moderate & 9  & 2  & 11  & 6  & 2 & 8 \\
+Severe   & 0  & 0  & 0   & 8  & 2 & 10 \\
+\hline
+Total    & 166 & 38 & 204 & 44 & 11 & 55 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Age, sex and BMI are known only for the Byra patients, as given above.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/examples.png}
+\caption{One development image per grade from the Byra dataset, with the biopsy fat percentage.}\label{fig:examples}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/distribution.png}
+\caption{Number of patients per grade in the two datasets}\label{fig:distribution}
+\end{figure}
+
+\section{Ethical Considerations}
+The supervisor requested permission to collect ultrasound images and diagnosis results for this study from the General Manager of Gazi Medical College Hospital, Khulna, by a letter of the Computer Science and Engineering Discipline, Khulna University (memo no.\ KU/CSE-7/91-(1), 25 October 2026). On the same day the Director (Hospital), Brig.\ Gen.\ (Dr.) Md.\ Rezaur Rahman (Retd), forwarded it to the ultrasonography department for support, noting that clearance had been obtained from the Managing Director. The letter is reproduced in Appendix~\ref{app:ethics}. Under the approved protocol, participation is voluntary: each patient receives an information sheet, gives written informed consent and may withdraw at any time, and a short questionnaire (age, weight, alcohol use, other diseases and medicines) is filled in; no extra test, cost or change of treatment is involved. Patient name, address, phone and hospital registration number are not stored with the research data; each patient is given a code (for example P001). The information sheet, consent form and questionnaire are in Appendix~\ref{app:consent}. The A-series examinations (3--15 December 2026) were collected after this permission. The Gazi images were recorded earlier, on 17--30 September 2026, and are used with the permission of the hospital. All local images were de-identified before they left the hospital computer, and only de-identified images were used. The Byra dataset contains no identifying information. No image or metadata that could identify a patient appears in this report.

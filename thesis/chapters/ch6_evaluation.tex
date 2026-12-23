@@ -1,0 +1,227 @@
+\chapter{Testing and Evaluation}\label{ch:results}
+% Source of the local numbers: results/*/metrics.json of the cluster runs (see RUN_DETAILS.md).
+% The metrics.json files are not in results/ yet: copy them and check every local number against them.
+% Byra numbers: results/byra_resnet50/{cv,final}/metrics.json.
+% Not reported: the balanced 11/11/11 run. It needs all 11 Moderate patients, and two of them are external test patients.
+
+\section{Evaluation Metrics}
+Image probabilities are averaged over all images of a patient, and the metrics are calculated from these patient-level predictions. The following metrics are used:
+\begin{itemize}
+  \item \textbf{Accuracy:} the share of patients whose predicted grade equals the reference grade. It is easy to understand but can mislead when one class is much larger than the others.
+  \begin{equation}\text{Accuracy}=\frac{TP+TN}{TP+FP+TN+FN}\end{equation}
+  \item \textbf{Sensitivity (recall):} the share of patients with steatosis that the model finds.
+  \begin{equation}\text{Sensitivity}=\frac{TP}{TP+FN}\end{equation}
+  \item \textbf{Specificity:} the share of Normal patients that the model calls Normal.
+  \begin{equation}\text{Specificity}=\frac{TN}{TN+FP}\end{equation}
+  \item \textbf{AUC:} the area under the receiver operating characteristic curve. It measures how well the predicted probabilities rank steatosis above Normal over all thresholds; 0.5 is chance and 1 is perfect.
+  \item \textbf{Confusion matrix:} a table of the true against the predicted classes, which shows where the errors lie (Figure~\ref{fig:cmblock}).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/confusion_block.png}
+\caption{Confusion matrix}\label{fig:cmblock}
+\end{figure}
+
+The terms in these formulas are:
+\begin{enumerate}
+  \item True Positive (TP): a patient with steatosis who is predicted as having it.
+  \item True Negative (TN): a Normal patient who is predicted as Normal.
+  \item False Positive (FP): a Normal patient who is predicted as having steatosis.
+  \item False Negative (FN): a patient with steatosis who is predicted as Normal.
+\end{enumerate}
+
+For the grades, which have an order, quadratic-weighted Cohen's $\kappa$ \cite{cohen1968} is the main metric next to accuracy. Quadratic-weighted kappa compares the observed confusion matrix $O$ with the matrix $E$ expected by chance from the marginal totals, weighting each disagreement by the squared grade distance:
+\begin{equation}
+\kappa_w = 1 - \frac{\sum_{i,j} w_{ij} O_{ij}}{\sum_{i,j} w_{ij} E_{ij}}, \qquad w_{ij} = \frac{(i-j)^2}{(K-1)^2},
+\end{equation}
+where $K$ is the number of grades. A value of 1 means perfect agreement and 0 means chance-level agreement. 
+For the Byra results, 95\% confidence intervals come from a patient-level bootstrap with 1,000 resamples \cite{efron1993}. For the local cross-validation accuracies, Wilson score intervals were calculated from the number of correct patients. 
+\section{Experimental Results}
+All local results in Sections~\ref{sec:three}, \ref{sec:binary} and \ref{sec:curve} come from cross-validation on the 166 development patients (88 Normal, 69 Mild, 9 Moderate). Folds are made by patient, five-fold unless stated otherwise, and every patient is predicted once by a model that did not see that patient in training. Image probabilities are averaged per patient, and all figures are at patient level. Two reference points help to read the tables. Always answering Normal, the most common grade, gives an accuracy of 0.530 and a $\kappa_w$ of 0. The 95\% confidence interval of an accuracy near 0.6 on 166 patients is about $\pm$7 percentage points, so small differences between runs carry no meaning. Every run used a single random seed.
+
+\subsection{Three-Grade Classification}\label{sec:three}
+Table~\ref{tab:three} compares the training configurations. The plain model is an ImageNet-pretrained ResNet-50 trained as described in Section~\ref{sec:training}; each other row changes what is stated.
+
+\begin{table}[htbp]
+\centering
+\caption{Normal / Mild / Moderate on the local development patients (cross-validation, $n=166$, patient level). ResNet-50 unless another network is named. ``Moderate found'' is the number of the nine Moderate patients graded Moderate; -- means not recorded.}\label{tab:three}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Configuration} & \textbf{Accuracy} & \textbf{$\kappa_w$} & \textbf{Moderate found} \\
+\hline
+Always Normal (reference) & 0.530 & 0.00 & 0/9 \\
+\hline
+Plain model & 0.590 & 0.25 & 0/9 \\
+Plain model, BiomedCLIP & 0.578 & 0.27 & 1/9 \\
+\textbf{All layers fine-tuned, 40 epochs (chosen)} & \textbf{0.602} & \textbf{0.26} & -- \\
+Plain model, 40 epochs & 0.548 & 0.20 & -- \\
+Plain model, 10-fold cross-validation & 0.566 & 0.25 & -- \\
+Stronger augmentation & 0.542 & 0.21 & 0/9 \\
+Byra images as extra training data & 0.590 & 0.19 & 0/9 \\
+Mixup/CutMix and Byra images & 0.608 & 0.19 & 0/9 \\
+Pretraining on Byra & 0.542 & 0.26 & 1/9 \\
+All of these combined & 0.584 & 0.21 & 0/9 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Accuracy ranges from 0.542 to 0.608 and $\kappa_w$ from 0.19 to 0.27. All intervals overlap, so none of the changes can be said to improve on the plain model. We chose the ResNet-50 with all layers fine-tuned as the three-grade model. Mixup/CutMix with the Byra images has a slightly higher accuracy (101 against 100 correct patients), but it gets there by calling more patients Normal, which lowers $\kappa_w$ to 0.19. BiomedCLIP has a $\kappa_w$ that is 0.01 higher, but four fewer patients correct. The chosen model has nearly the best value on both measures.
+
+Its accuracy of 0.602 has a 95\% Wilson interval of 0.526--0.674, which only just reaches down to the 0.530 of always answering Normal. On accuracy alone the three-grade model is therefore not clearly better than that rule. The $\kappa_w$ of 0.26, against 0 for the rule, shows that it does carry some information about the grade, usually described as fair agreement.
+
+Moderate steatosis is the clear failure. In the runs where it was recorded, at most one of the nine Moderate patients was found.
+
+\subsection{Normal versus Steatosis}\label{sec:binary}
+For the binary task, Mild and Moderate are joined into one steatosis class (78 patients) and compared with Normal (88 patients). Table~\ref{tab:binary} shows ResNet-50 and BiomedCLIP, each with and without the Byra images as extra training data. The Byra images are used only for training and are never in a validation fold.
+
+\begin{table}[htbp]
+\centering
+\caption{Normal vs.\ steatosis on the local development patients (cross-validation, $n=166$, patient level).}\label{tab:binary}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Model} & \textbf{Accuracy} & \textbf{AUC} & \textbf{Sensitivity} & \textbf{Specificity} \\
+\hline
+ResNet-50 & 0.596 & 0.65 & 0.73 & 0.48 \\
+BiomedCLIP & 0.614 & 0.65 & 0.59 & 0.64 \\
+ResNet-50 + Byra & 0.584 & 0.67 & 0.31 & 0.83 \\
+\textbf{BiomedCLIP + Byra (chosen)} & \textbf{0.645} & \textbf{0.67} & \textbf{0.68} & \textbf{0.61} \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+BiomedCLIP with the Byra images has the highest accuracy, 0.645 (95\% Wilson interval 0.569--0.713), and shares the highest AUC, 0.67. It is also the most useful in practice, because its errors are balanced: it finds 53 of the 78 steatosis patients and correctly clears 54 of the 88 Normal ones (Figure~\ref{fig:cmbin}). ResNet-50 trained with the same extra images has the same AUC but calls most patients Normal and misses two thirds of the fatty livers. The interval lies above the 0.530 of always answering Normal, so the model has learned something real, but one in three patients is still classified wrongly.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/confusion_binary.png}
+\caption{Confusion matrix of BiomedCLIP + Byra on the 166 development patients (cross-validation)}\label{fig:cmbin}
+\end{figure}
+
+\subsection{Four-Grade Benchmark on Biopsy-Graded Images}\label{sec:byra}
+The local set has no Severe patients, so four-grade classification was tested on the Byra dataset, whose grades come from biopsy. A ResNet-50 was trained on Byra images alone, with 44 development patients for five-fold cross-validation and 11 external patients tested once (Table~\ref{tab:byra}).
+
+\begin{table}[htbp]
+\centering
+\caption{ResNet-50 trained and tested on the Byra dataset (patient level). Square brackets: 95\% bootstrap confidence interval. The binary task is fat $<$5\% vs.\ $\geq$5\%.}\label{tab:byra}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Metric} & \textbf{Cross-validation (44 patients)} & \textbf{External test (11 patients)} \\
+\hline
+Four-grade accuracy & 0.455 [0.295, 0.614] & 0.636 [0.364, 0.909] \\
+Four-grade $\kappa_w$ & 0.505 [0.228, 0.718] & 0.718 [0.192, 0.954] \\
+Binary accuracy & 0.636 & 0.909 \\
+Binary AUC & 0.833 & 0.917 \\
+Binary sensitivity & 0.533 & 1.000 \\
+Binary specificity & 0.857 & 0.667 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Figure~\ref{fig:byracm} gives the cross-validation confusion matrix. Most errors fall in a neighbouring grade, usually one grade too low. As on the local data, Moderate is the weakest grade: none of the six Moderate patients was found. The external figures are higher, but with 11 patients their intervals are too wide to conclude more than that they agree with cross-validation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/confusion_byra.png}
+\caption{Byra dataset: cross-validation confusion matrix (number of patients)}\label{fig:byracm}
+\end{figure}
+
+The binary AUC of 0.83 on these images, against 0.65 for the same network on the local images, is informative even though Byra has fewer patients. The pipeline can learn steatosis when the grades come from biopsy and the images follow one protocol.
+
+\subsection{External Test on Local Patients}\label{sec:external}
+The two chosen models were trained on all 166 development patients and tested once on the 38 external patients (16 Normal, 20 Mild, 2 Moderate; Table~\ref{tab:external}). The three-grade ResNet-50 graded 22 of the 38 patients correctly (0.579, $\kappa_w$ 0.22): 10 of 16 Normal, 12 of 20 Mild and neither Moderate patient. Read as Normal versus steatosis, it reached an accuracy of 0.63 and an AUC of 0.59. The binary BiomedCLIP model also reached 0.579 (AUC 0.67), but at its default threshold it called every Normal patient Normal and only 6 of the 22 patients with steatosis fatty (sensitivity 0.27, specificity 1.00). Both results fall within the cross-validation uncertainty; with 38 patients the 95\% interval of the accuracy is about 30 points wide.
+
+By source, the three-grade model graded 17 of 24 Gazi patients correctly (0.71) but only 4 of 13 A-series patients (0.31). The A-series was also the weakest source in cross-validation (0.44 against 0.64 for Gazi).
+
+\begin{table}[htbp]
+\centering
+\caption{Chosen models on the 38 external test patients (patient level, used once).}\label{tab:external}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Model and task} & \textbf{Accuracy [95\% CI]} & \textbf{$\kappa_w$} & \textbf{AUC} & \textbf{Sensitivity} & \textbf{Specificity} \\
+\hline
+ResNet-50, all layers fine-tuned, three grades & 0.579 [0.42, 0.71] & 0.22 & -- & -- & -- \\
+BiomedCLIP + Byra, Normal vs.\ steatosis & 0.579 [0.42, 0.74] & -- & 0.67 & 0.27 & 1.00 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Grad-CAM Results}\label{sec:gradcam}
+Figure~\ref{fig:gradcam} shows Grad-CAM maps of the final three-grade ResNet-50 for the first image of eight external patients: three Normal, three Mild and both Moderate patients, each scan beside its map for the predicted grade. In five of the eight maps the strongest response lies on liver parenchyma, around vessels or in homogeneous tissue. In the other three it lies at the edge of the scan sector, on the bright diaphragm line or on an acoustic shadow, not on liver tissue. The gallbladder, visible in one scan, is not highlighted, and no screen text remains apart from a small depth-scale digit at the sector edge of two scans, which is not highlighted either. Only one of the eight patients is graded correctly, so the maps show where the network looks, not evidence that it has learned the grading signs.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/gradcam_final.png}
+\caption{Grad-CAM of the final three-grade ResNet-50 on external test patients (scan and map side by side). Row 1, true Normal: predicted Normal, Mild, Mild. Row 2, true Mild: predicted Normal, Normal, Normal. Row 3, true Moderate: predicted Mild, Normal.}\label{fig:gradcam}
+\end{figure}
+
+\section{Effect of the Number of Training Patients}\label{sec:curve}
+To see whether more data would help, the plain three-grade model was trained on growing shares of the training patients (Figure~\ref{fig:curve}). Accuracy stayed about flat, but $\kappa_w$ rose at every step and had not levelled off with all patients in use. More graded patients can therefore be expected to help, although slowly.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{figures/learning_curve.png}
+\caption{Three-grade $\kappa_w$ of the plain ResNet-50 against the share of training patients used}\label{fig:curve}
+\end{figure}
+
+\section{Performance Comparison}
+\subsection{Comparison with the AutoML Baseline}
+For comparison with the binary baseline \cite{tahmasebi2023}, all grades of steatosis are joined into one class, so that any steatosis counts as NAFLD, as in the baseline. Because the baseline's reference was MRI-PDFF ($>6.4\%$) and ours is a visual grade, this comparison is indirect.
+
+Table~\ref{tab:automl} sets the chosen binary model beside the AutoML model of Tahmasebi et al.\ \cite{tahmasebi2023}. Our model does not reach the baseline: accuracy is about 19 points lower, almost entirely because of specificity, while sensitivity is similar. The comparison is indirect. The baseline was trained on ten standardised views per patient with MRI-PDFF as reference and tested on 24 external participants; ours was trained on routine hospital images, about two per patient, with a visual grade as reference, and the figures shown are from cross-validation.
+
+\begin{table}[htbp]
+\centering
+\caption{Chosen binary model and the AutoML baseline on their own data.}\label{tab:automl}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|l|l|l|r|r|r|}
+\hline
+\textbf{Model} & \textbf{Reference} & \textbf{Evaluation} & \textbf{Accuracy} & \textbf{Sensitivity} & \textbf{Specificity} \\
+\hline
+AutoML \cite{tahmasebi2023} & MRI-PDFF & External, 24 participants & 0.834 & 0.722 & 0.946 \\
+BiomedCLIP + Byra (ours) & Sonologist grade & Cross-validation, 166 patients & 0.645 & 0.68 & 0.61 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Comparison with Previous Work}
+Most earlier work on liver ultrasound (Table~\ref{tab:related}) solves a binary task and reports higher figures than ours. Byra et al.\ reported an AUC of 0.977 for steatosis above 5\% on their 55 patients \cite{byra2018}, against 0.833 here on the same images. They trained on 54 patients in each leave-one-patient-out fold, against about 35 here, and solved only the binary task, so part of the gap is methodological. Cao et al.\ graded four classes and reported an AUC of 0.958 \cite{cao2020}, but gave no four-class accuracy, so the numbers cannot be compared directly. Some of the higher accuracies in Table~\ref{tab:related}, such as the 10-fold cross-validation of Hassan et al.\ \cite{hassan2017}, do not report grouping by patient. An image-level split lets frames of one patient appear in both training and test data and raises the accuracy. Every split in this work is by patient.
+
+\section{Discussion}
+The chosen ResNet-50 reproduces the sonologists' grade only in part. It gave the correct grade for 60.2\% of the 166 development patients with $\kappa_w=0.26$. Always answering Normal gives 53.0\% and a $\kappa_w$ of 0, so the network has learned something about the grade, but not enough for clinical use. For scale, Strauss et al.\ found only moderate agreement between experienced radiologists on the presence of fatty liver ($\kappa=0.43$) and lower agreement on severity \cite{strauss2007}. Their kappa and ours are computed differently and on different data, so the two should not be compared number by number, but they show that the reference grade itself has limited reliability.
+
+The binary result is lower than that of the AutoML baseline. BiomedCLIP trained with the Byra images added reached 64.5\% accuracy, 68\% sensitivity and 61\% specificity, against 83.4\%, 72.2\% and 94.6\% reported by Tahmasebi et al.\ \cite{tahmasebi2023}. The two models find a similar share of fatty livers; ours calls far more normal livers fatty. The proposal aimed for about 90\% accuracy, and this was not reached. Differences in the data explain at least part of the gap: the baseline used a standardised ten-view protocol and MRI-PDFF as reference, while our images come from routine examinations with about two liver images each and a visual grade.
+
+Normal and Mild are separated weakly, and Moderate almost not at all. With nine Moderate patients in development, each training fold holds about seven, too few for a network to learn what distinguishes them. The binary result is mostly a Normal-versus-Mild result as well, because 69 of the 78 steatosis patients are Mild. This is the hardest boundary in ultrasound grading, and the one radiologists most often miss \cite{ferraioli2019}.
+
+For three grades, more advanced training or extra public data did not help measurably. Stronger augmentation, Mixup/CutMix, pretraining on Byra, Byra images as extra training data and longer training all stayed within the uncertainty of the plain model, and so did combining them. For Normal versus steatosis, adding the Byra images gave the best model, but the gain over BiomedCLIP alone (0.614 to 0.645, five patients) is also within the uncertainty.
+
+The pipeline works better on biopsy-graded images. On the Byra images, ResNet-50 reached a binary AUC of 0.83 in cross-validation and 0.92 on 11 external patients, against 0.65 on the local images. This makes a fault in the training code an unlikely explanation for the local result. It points to the local data, but it does not say which property matters: Byra differs in the reference standard, in the share of Moderate and Severe patients, in the number of images per patient and in having a single scanner and protocol.
+
+The Grad-CAM maps do not settle the question either. Most maps rest on liver tissue, which is where the grading signs are, but several rest on the sector border, the diaphragm line or a shadow, and the network graded most of these patients wrongly. Nothing in the maps suggests a shortcut through screen text or overlays.
+
+Two further checks address the data rather than the network. First, because the local scans come from several scanners, the model was trained on the 112 Gazi development patients alone, all from one Samsung V5 scanner. It reached 0.64 three-grade accuracy ($\kappa_w$ 0.32, AUC 0.65) in cross-validation, the same accuracy those Gazi patients received from the model trained on all sources (0.64), so mixing scanners is not what limits the result. The A-series patients were the hardest in every run. Second, holding out fewer patients for testing, as in the Byra study, did not help: with 1/15 of the livers held out (191 development, 13 test patients), cross-validation gave 0.55 ($\kappa_w$ 0.20) and the 13 test patients 0.62 (95\% interval 0.31--0.85), too few to tell apart from the 38-patient result.
+
+Three observations point to the data and not to the network. Very different training configurations gave nearly the same result (Table~\ref{tab:three}). Kappa rose steadily with the number of training patients and had not levelled off (Figure~\ref{fig:curve}). And the same pipeline did better on biopsy-graded images (Table~\ref{tab:byra}). Two causes are likely and cannot be separated with the present data. The first is size: there are few patients, and very few with more than mild steatosis. The second is noise in the grades: six livers that appear in more than one folder were given different grades, which shows that the visual grade is not fully repeatable. A second, independent grading of the same scans would measure this directly and give an upper bound for any model trained on these grades.
+
+\section{Limitations}
+\begin{itemize}
+  \item The local dataset is small: 204 graded examinations, of which 11 are Moderate and none Severe. Severe steatosis could be studied only on the Byra images.
+  \item The local reference is a visual ultrasound grade. It was not checked against biopsy or MRI-PDFF, and the agreement between the two sonologists was not measured.
+  \item The chosen models were picked as the best of several runs on the same folds, so their cross-validation figures are slightly optimistic. The external test (Section~\ref{sec:external}) is there to correct this.
+  \item During development, an earlier model was tested on a different held-out part of the local set (44 folders, binary accuracy 0.568, AUC 0.58). The present external patients were not used to choose the models reported here, but some of them may have been among those 44 or in the training data of earlier models. All 38 had been seen by earlier models: 9 were among those 44 folders and the other 29 were in the development data of the earlier experiments, which used a different split. None of them was used to train the two final models, and the final models were chosen by cross-validation on the 166 development patients, but the external test is not fully untouched data.
+  \item Eight images that do not show the liver were found in the local set but were not removed before the final runs; three of them lie in external folders (Section~\ref{sec:prep}).
+  \item The external patients come from the same sources as the development patients. Performance at another hospital or on another scanner has not been measured.
+  \item The local scans come from different scanners and operators with different shares of each grade, for example 78 of 136 Gazi folders but only 2 of 14 dk mg folders are Normal. A model could partly use the look of the source instead of the liver.
+  \item Every model was trained once with a fixed seed, so the variation from run to run is unknown.
+  \item Grad-CAM maps are coarse and show where the model looked, not why.
+\end{itemize}

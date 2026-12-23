@@ -22,3 +22,8 @@ results/**/*.log
 results/**/log.txt
 # cached image embeddings, rebuilt by probe_features.py
 results/**/*.npz
+
+# thesis figures with patient scans or signatures: kept out of the public repo
+thesis/figures/gradcam_final.png
+thesis/figures/ethics_letter.jpg
+thesis/main.pdf

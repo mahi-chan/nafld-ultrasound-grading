@@ -1,0 +1,97 @@
+\chapter{Background Topics}\label{ch:background}
+
+\section{NAFLD and Its Diagnosis}
+NAFLD covers a spectrum from simple steatosis, defined histologically as fat in at least 5\% of hepatocytes, to steatohepatitis with inflammation and fibrosis \cite{easl2016}. Its recent renaming to MASLD changes the clinical definition (it now requires a cardiometabolic risk factor) but not the imaging appearance of a fatty liver \cite{rinella2023}.
+
+Three reference methods are used to measure liver fat. \emph{Liver biopsy} grades steatosis from the proportion of fat-laden hepatocytes, but it is invasive and samples only a tiny part of the liver. \emph{MRI-PDFF} gives a quantitative, whole-liver measurement that correlates closely with histology \cite{tang2013}, and was the reference standard of the baseline study \cite{tahmasebi2023}, but it is expensive and rarely available in routine practice in Bangladesh. \emph{B-mode ultrasound} is the first-line test recommended by clinical guidelines \cite{easl2016}; it is cheap and widely available, but qualitative.
+
+\section{Ultrasound Grading of Hepatic Steatosis}\label{sec:usgrading}
+On B-mode ultrasound, fat makes the liver parenchyma brighter than the renal cortex and attenuates the beam, so deeper structures fade. Radiologists combine these signs into a semi-quantitative four-point scale \cite{saadeh2002,ferraioli2019}, summarised in Table~\ref{tab:usgrade}. A visual grade of this kind is the reference for the local images in this thesis.
+
+\begin{table}[htbp]
+\centering
+\caption{Conventional B-mode ultrasound grading of hepatic steatosis \cite{saadeh2002,ferraioli2019}.}\label{tab:usgrade}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{|c|l|p{9.5cm}|}
+\hline
+\textbf{Grade} & \textbf{Class} & \textbf{Sonographic appearance} \\
+\hline
+0 & Normal & Normal liver echogenicity, similar to or slightly above the renal cortex; vessel walls and diaphragm clearly seen \\
+1 & Mild & Diffuse mild increase in echogenicity; diaphragm and intrahepatic vessel walls still clearly seen \\
+2 & Moderate & Moderate increase in echogenicity; slightly impaired visualisation of intrahepatic vessels and diaphragm \\
+3 & Severe & Marked increase in echogenicity; poor or no visualisation of the vessel walls, the diaphragm and the posterior right lobe \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% \TBD: confirm with the grading radiologist that these are the criteria they used; cite their own scheme if different.
+
+The reliability of this scale is the main limitation of ultrasound. A meta-analysis of 49 studies against histology found that ultrasound detects moderate-to-severe steatosis accurately and reliably \cite{hernaez2011}, but its sensitivity for mild steatosis is poor \cite{ferraioli2019}. Strauss et al.\ asked three experienced radiologists to grade 168 examinations and found only moderate agreement on the presence of fatty liver ($\kappa=0.43$ between observers, $0.54$ within an observer) and lower agreement on severity \cite{strauss2007}. Any model trained on radiologist grades inherits this uncertainty, which is why this thesis evaluates with quadratic-weighted kappa, a measure that penalises a Mild/Normal confusion less than a Severe/Normal one, alongside accuracy.
+
+Quantitative ultrasound techniques, such as the controlled attenuation parameter and backscatter or attenuation imaging, estimate fat from the raw radio-frequency signal and correlate better with MRI-PDFF \cite{ferraioli2019}, but they need dedicated hardware or software that most hospital scanners in Bangladesh do not have. A method that works on the standard B-mode image is therefore of practical value.
+
+\section{Deep Learning}
+Deep learning is a branch of machine learning that uses neural networks with many layers \cite{lecun2015}. Each layer transforms the output of the one before it, so that early layers respond to simple patterns such as edges and later layers to complex ones such as textures and shapes. The network learns these features directly from the data. This is the main difference from classical machine learning, where an expert designs the features by hand. During training, a loss function measures how far the predictions are from the true labels, and the weights of the network are adjusted step by step to reduce it.
+
+\section{Convolutional Neural Network (CNN)}
+A convolutional neural network is a deep network designed for images \cite{lecun2015}. It has two parts, shown in Figure~\ref{fig:cnn}. The first part extracts features with convolution, activation and pooling layers. The second part classifies the image from these features with one or more fully connected layers.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/cnn.png}
+\caption{Architecture of a convolutional neural network}\label{fig:cnn}
+\end{figure}
+
+\subsection{Convolutional Layer}
+The convolutional layer is the main building block of a CNN. It slides a small matrix of weights, called a kernel or filter, over the image. At each position the kernel values are multiplied with the pixels below them and the products are added, which gives one value of the output, called the feature map. Figure~\ref{fig:conv} shows an example with a $3\times3$ kernel that responds to vertical edges. A layer has many kernels, and their values are learned in training. Because the same kernel is used over the whole image, a pattern can be found wherever it occurs, and the layer needs far fewer weights than a fully connected one.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/convolution.png}
+\caption{Convolution of a $5\times5$ input with a $3\times3$ kernel. The shaded region gives the shaded output value}\label{fig:conv}
+\end{figure}
+
+\subsection{Pooling Layer}
+A pooling layer makes the feature maps smaller by replacing each small region with a single value. Max pooling keeps the largest value of the region, and average pooling keeps the mean (Figure~\ref{fig:pool}). Smaller maps need less computation, and the result changes less when the image shifts slightly. Global average pooling, used at the end of ResNet-50, reduces each feature map to one number.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/pooling.png}
+\caption{Max pooling and average pooling with a $2\times2$ window}\label{fig:pool}
+\end{figure}
+
+\subsection{Activation Function}
+An activation function is applied to each value after a convolutional or fully connected layer. It makes the network non-linear; without it, a stack of layers would be equal to a single linear layer. The most common choice in CNNs is the rectified linear unit (ReLU), which keeps positive values and sets negative ones to zero (Figure~\ref{fig:relu}). In the last layer, the softmax function turns the outputs into class probabilities that add up to one.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/relu.png}
+\caption{The ReLU activation function}\label{fig:relu}
+\end{figure}
+
+\subsection{Fully Connected Layer}
+In a fully connected layer, every input is connected to every output (Figure~\ref{fig:fc}). It is usually placed at the end of a CNN, where it combines the features found by the earlier layers into a score for each class. In this work the final layer has one output per steatosis grade.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fully_connected.png}
+\caption{Fully connected layers}\label{fig:fc}
+\end{figure}
+
+\section{Dropout Layer}
+A dropout layer switches off a random share of the units in each training step \cite{srivastava2014} (Figure~\ref{fig:dropout}). The network cannot then rely on a few units, which reduces overfitting. Dropout is used only during training; at test time all units are active. It is useful here because the number of patients is small.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/dropout.png}
+\caption{A network without and with dropout}\label{fig:dropout}
+\end{figure}
+
+\section{Transfer Learning}
+Training a deep network from random weights needs far more images than most medical datasets have. In transfer learning, a network is first trained on a large dataset, usually ImageNet \cite{deng2009}, and its weights are then used as the starting point for the new task. The last layer is replaced to match the new classes, and some or all of the other layers are trained further, which is called fine-tuning.
+
+Residual networks \cite{he2016}, densely connected networks \cite{huang2017} and compound-scaled EfficientNets \cite{tan2019} are the standard ImageNet-pretrained backbones for medical image classification. Raghu et al.\ showed that much of the benefit of ImageNet pretraining on medical images comes from faster convergence and well-scaled initial weights rather than from reuse of specific natural-image features, and that smaller networks can perform as well as large ones \cite{raghu2019}, which supports trying compact backbones on a modest dataset. Data augmentation further reduces overfitting when data are scarce \cite{shorten2019}.
+
+\section{Vision Transformer}
+A vision transformer divides the image into small patches and treats them as a sequence, like the words of a sentence \cite{dosovitskiy2021}. Its attention layers let every patch exchange information with every other patch, so the network can relate distant parts of the image from the first layer on. A CNN, in contrast, sees only a small neighbourhood in its early layers. The image encoder of BiomedCLIP \cite{zhang2023biomedclip}, one of the two networks used in this thesis, is a vision transformer.
