@@ -75,6 +75,11 @@ So BiomedCLIP is **fine-tuned**, not frozen: frozen with a trained classifier fo
 | own3_deitb16 (DeiT-B/16, ImageNet-1k) | 0.608 (0.54–0.67) | 0.32 | 0.67 |
 | own3_swint (Swin-T, ImageNet-1k) | 0.596 (0.52–0.66) | 0.26 | 0.71 |
 | own3_dinov3b (DINOv3 ViT-B/16, self-supervised) | 0.572 (0.49–0.64) | 0.26 | 0.70 |
+| own3_eva02b (EVA-02 B/14, MIM ImageNet-22k) | 0.476 (0.40–0.55) | 0.20 | 0.62 |
+| own3_convnextv2b (ConvNeXt-V2 B, FCMAE + ImageNet-22k) | 0.524 (0.45–0.60) | 0.19 | 0.66 |
+| own3_siglip2b (SigLIP 2 B/16, WebLI) | 0.530 (0.46–0.60) | 0.15 | 0.65 |
+| own3_caformers36 (CAFormer-S36, ImageNet-22k) | 0.572 (0.50–0.64) | 0.27 | 0.69 |
+| own3_mambaoutb (MambaOut-B, ImageNet-1k) | 0.584 (0.52–0.65) | 0.21 | 0.66 |
 | bal11_resnet50 / bal11_biomedclip (25 patients) | 0.44 / 0.24 | 0.32 / −0.39 | |
 
 Binary (Normal vs fatty), 5-fold CV on 166 development patients:
@@ -119,6 +124,10 @@ Training on Gazi alone gives the same Gazi accuracy as training on all sources (
 ### Other vision transformers
 
 Five more transformers from timm, each trained exactly like `own3_biomedclip` (same split, folds, two-phase schedule, last 40 parameter tensors fine-tuned; only `model:` changes). Job 1452. Moderate patients found (of 9): ViT-S 0, ViT-B 0, DeiT-B 1, Swin-T 0, DINOv3 1. DeiT-B has the highest accuracy and kappa of all 3-grade runs, but every interval overlaps ResNet-50 and BiomedCLIP, so no backbone is clearly better.
+
+### Recent backbones
+
+Five recent timm backbones under the same protocol (job 1453). Moderate patients found (of 9): EVA-02 1, ConvNeXt-V2 1, SigLIP 2 1, CAFormer 2, MambaOut 0. None beats ResNet-50 or DeiT-B; EVA-02 is the weakest run of all. The shared protocol only fine-tunes the last 40 parameter tensors at 2e-5, which is a shallower slice of ConvNeXt-V2, CAFormer and EVA-02 (many small tensors per block) than of ResNet-50, and SigLIP 2 / EVA-02 expect CLIP-style normalisation while the loader uses ImageNet statistics, so these models may be under-tuned rather than worse.
 
 ## Grad-CAM
 
