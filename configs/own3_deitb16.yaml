@@ -1,0 +1,17 @@
+name: own3_deitb16
+csv: data/own_drive/metadata.csv   # own hospital set only: 204 patients, 3 classes Normal/Mild/Moderate; group = real patient for splits
+img_root: data/own_drive
+model: deit_base_patch16_224.fb_in1k
+pretrained: true
+size: 224
+batch_size: 16
+epochs_head: 5
+epochs_ft: 20
+lr_head: 0.001
+lr_ft: 0.00002   # ViT fine-tuning needs a lower rate than the ResNet
+unfreeze_tensors: 40
+drop: 0.3
+folds: 5
+external_frac: 0.2
+seed: 0
+gradcam_n: 3

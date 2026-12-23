@@ -70,6 +70,11 @@ So BiomedCLIP is **fine-tuned**, not frozen: frozen with a trained classifier fo
 | cv10_resnet50 | 0.566 | 0.25 | |
 | ep40_resnet50 | 0.548 | 0.20 | |
 | fullft_resnet50 | 0.602 | 0.26 | |
+| own3_vits16 (ViT-S/16, ImageNet-21k) | 0.548 (0.47–0.63) | 0.19 | 0.67 |
+| own3_vitb16 (ViT-B/16, ImageNet-21k) | 0.596 (0.52–0.66) | 0.17 | 0.63 |
+| own3_deitb16 (DeiT-B/16, ImageNet-1k) | 0.608 (0.54–0.67) | 0.32 | 0.67 |
+| own3_swint (Swin-T, ImageNet-1k) | 0.596 (0.52–0.66) | 0.26 | 0.71 |
+| own3_dinov3b (DINOv3 ViT-B/16, self-supervised) | 0.572 (0.49–0.64) | 0.26 | 0.70 |
 | bal11_resnet50 / bal11_biomedclip (25 patients) | 0.44 / 0.24 | 0.32 / −0.39 | |
 
 Binary (Normal vs fatty), 5-fold CV on 166 development patients:
@@ -110,6 +115,10 @@ Gazi only and 190/14 (cluster job 1451, full fine-tune settings):
 | lo14_fullft_resnet50, held-out test (once) | 13 | 0.62 (0.31–0.85) | 0.42 (−0.02–0.76) | 0.70 | [[4,1,0],[3,4,0],[0,1,0]] |
 
 Training on Gazi alone gives the same Gazi accuracy as training on all sources (0.64 both), so mixing machines is not what holds accuracy down; the A-series patients are harder in every run. The 190/14 setting held out 1/15 of the 186 livers, which came to 13 folders (191 development); its test interval spans 0.31–0.85, so it cannot separate this model from the 38-patient result.
+
+### Other vision transformers
+
+Five more transformers from timm, each trained exactly like `own3_biomedclip` (same split, folds, two-phase schedule, last 40 parameter tensors fine-tuned; only `model:` changes). Job 1452. Moderate patients found (of 9): ViT-S 0, ViT-B 0, DeiT-B 1, Swin-T 0, DINOv3 1. DeiT-B has the highest accuracy and kappa of all 3-grade runs, but every interval overlaps ResNet-50 and BiomedCLIP, so no backbone is clearly better.
 
 ## Grad-CAM
 
